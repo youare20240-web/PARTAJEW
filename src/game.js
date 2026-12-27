@@ -70,13 +70,50 @@ document.getElementById('helpBtn').onclick=()=>document.getElementById('help').c
 document.getElementById('closeHelp').onclick=()=>document.getElementById('help').classList.add('hidden');
 document.getElementById('startBtn').onclick=()=>{document.getElementById('intro').classList.add('out');setTimeout(()=>document.getElementById('intro')?.remove(),1100)};
 setTimeout(()=>{const w=document.getElementById('welcome');if(w)w.style.opacity='0'},9500);
+
+// PARTAJEW · Primera misión: entrar en casa y hablar con la familia
+const homeInterior = new THREE.Group();
+scene.add(homeInterior);
+const roomX=120;
+const roomFloor=new THREE.Mesh(new THREE.BoxGeometry(15,.25,13),mat(0xb78b5c));
+roomFloor.position.set(roomX,-.12,0);roomFloor.receiveShadow=true;homeInterior.add(roomFloor);
+const roomWall=mat(0xe4cfaa), roomTrim=mat(0x246e68), carpet=mat(0x9b4536), cushion=mat(0xc89b54);
+function roomBox(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(roomX+x,y,z);o.castShadow=true;o.receiveShadow=true;homeInterior.add(o);return o}
+roomBox(15,6,.35,roomWall,0,3,-6.5);roomBox(.35,6,13,roomWall,-7.5,3,0);roomBox(.35,6,13,roomWall,7.5,3,0);roomBox(15,6,.35,roomWall,0,3,6.5);
+roomBox(15,.22,.35,roomTrim,0,.08,-6.25);roomBox(15,.22,.35,roomTrim,0,.08,6.25);
+roomBox(5,.08,4,carpet,0,.06,0);
+roomBox(3,.55,1.1,wood,-4,.42,-3.6);roomBox(3.2,.18,1.2,cushion,-4,.78,-3.6);
+for(let i=0;i<3;i++)roomBox(.7,.22,.7,i%2?teal:red,-5+i,-.0,-3.4);
+roomBox(2,.65,.9,wood,4,.35,-3.5);roomBox(2.2,.12,1,cushion,4,.72,-3.5);
+roomBox(1.3,1.1,1.3,wood,4,.55,3.8);roomBox(1.4,.12,1.4,gold,4,1.13,3.8);
+for(let x of [-5,5]){roomBox(.12,2,.12,gold,x,2.4,-6.15);roomBox(1.3,.12,.12,gold,x,3.35,-6.15);roomBox(1.3,.12,.12,gold,x,1.45,-6.15)}
+// Familiar NPC (temporary stylized model)
+const familyNpc=new THREE.Group();homeInterior.add(familyNpc);
+const npcBody=new THREE.Mesh(new THREE.CapsuleGeometry(.4,.85,5,10),red);npcBody.position.y=.95;familyNpc.add(npcBody);
+const npcHead=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),mat(0xb77e59));npcHead.position.y=1.75;familyNpc.add(npcHead);
+familyNpc.position.set(roomX-1,0,-1.7);
+let insideHome=false, familyMissionDone=false;
+const prompt=document.getElementById('interaction');
+function showPrompt(message){prompt.textContent=message;prompt.classList.remove('hidden')}
+function enterHome(){insideHome=true;player.position.set(roomX,0,4.7);yaw=0;showPrompt('Pulsa E para hablar con tu familiar.')}
+function leaveHome(){insideHome=false;player.position.set(0,0,-4.2);yaw=Math.PI;showPrompt('Has salido de casa. Explora Marrakech y descubre nuevas oportunidades.')}
+addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()!=='e')return;
+ if(!insideHome && Math.hypot(player.position.x,player.position.z+5.8)<3.1){enterHome();return}
+ if(insideHome && Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5){leaveHome();return}
+ if(insideHome && !familyMissionDone && Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2){
+  familyMissionDone=true;showPrompt('Misión completada: has hablado con tu familia. ¡Tu nueva vida en Marruecos comienza!');document.getElementById('welcome').innerHTML='<strong>PRIMERA MISIÓN COMPLETADA</strong><span>Tu familia cuenta contigo. Sal a explorar y encuentra tu primera oportunidad.</span>';document.getElementById('welcome').style.opacity='1';
+ }
+});
+
 function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
   const f=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
   const s=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
   if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35}
   const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*7,4.5,player.position.z+Math.cos(yaw)*7);camera.position.lerp(target,.09);camera.lookAt(player.position.x,1.2,player.position.z);
   clockAccum+=dt;if(clockAccum>35){clockAccum=0;clockHours=(clockHours+1)%24;applyTime()}
-  const near=Math.hypot(player.position.x,player.position.z+6)<3.2;document.getElementById('interaction').classList.toggle('hidden',!near);
+  if(!insideHome){const nearDoor=Math.hypot(player.position.x,player.position.z+5.8)<3.1;if(nearDoor)showPrompt('Pulsa E para entrar en tu casa familiar.');else if(!familyMissionDone)prompt.classList.add('hidden')}
+  else {const nearNpc=Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2;const nearExit=Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5;if(nearNpc&&!familyMissionDone)showPrompt('Pulsa E para hablar con tu familiar.');else if(nearExit)showPrompt('Pulsa E para salir de casa.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   renderer.render(scene,camera)
 }
 requestAnimationFrame(animate);
