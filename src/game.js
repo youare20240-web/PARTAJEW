@@ -206,7 +206,8 @@ function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(ani
   if(!insideHome&&!drivingTaxi){const nearTaxi=Math.hypot(player.position.x-taxi.position.x,player.position.z-taxi.position.z)<3.3;if(nearTaxi)showPrompt('Pulsa E para conducir el taxi marroquí.');const nearDoor=Math.hypot(player.position.x,player.position.z+5.8)<3.1;if(nearDoor)showPrompt('Pulsa E para entrar en tu casa familiar.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   else {const nearNpc=Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2;const nearExit=Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5;if(nearNpc&&!familyMissionDone)showPrompt('Pulsa E para hablar con tu familiar.');else if(nearExit)showPrompt('Pulsa E para salir de casa.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.7)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.55)*1.5;w.g.rotation.y=Math.sin(w.phase*.7)*.7});
-  if(drivingTaxi)showPrompt('CONDUCIENDO TAXI · WASD / FLECHAS · E PARA BAJAR');\n  markerRing.rotation.z+=dt*.7;markerRing.position.y=.12+Math.sin(t*.002)*.12;
+  if(drivingTaxi)showPrompt('CONDUCIENDO TAXI · WASD / FLECHAS · E PARA BAJAR');
+  markerRing.rotation.z+=dt*.7;markerRing.position.y=.12+Math.sin(t*.002)*.12;
   if(!hasParcel&&!deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2)showPrompt('Pulsa E para aceptar un encargo del comerciante.');
   if(hasParcel&&Math.hypot(player.position.x-destination.position.x,player.position.z-destination.position.z)<3.2)showPrompt('Pulsa E para entregar el paquete.');
   renderer.render(scene,camera)
