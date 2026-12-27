@@ -58,9 +58,12 @@ function cylinder(r1,r2,h,m,x,y,z,seg=12){const o=new THREE.Mesh(new THREE.Cylin
 function boxLocal(w,h,d,m,x,y,z,parent){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 
 // Medina plaza and stone lanes
+const solidAreas=[];
+function addSolid(x,z,w,d){solidAreas.push({x,z,hw:w/2,hd:d/2})}
+function blockedAt(x,z,r=.48){return solidAreas.some(o=>Math.abs(x-o.x)<o.hw+r&&Math.abs(z-o.z)<o.hd+r)}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),sand);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const paving=makeSurface('stone',0xb99a73);for(let i=-5;i<=5;i++)box(2.5,.025,180,paving,i*2.7,.01,0);
-for(let i=0;i<34;i++){let x=(Math.random()-.5)*95,z=-28-Math.random()*65,w=4+Math.random()*7,h=5+Math.random()*13,d=4+Math.random()*7;box(w,h,d,[wall,pale,sand][i%3],x,h/2,z);box(w+.15,.3,d+.15,red,x,h+.12,z)}
+for(let i=0;i<34;i++){let x=(Math.random()-.5)*95,z=-28-Math.random()*65,w=4+Math.random()*7,h=5+Math.random()*13,d=4+Math.random()*7;addSolid(x,z,w+.5,d+.5);box(w,h,d,[wall,pale,sand][i%3],x,h/2,z);box(w+.15,.3,d+.15,red,x,h+.12,z)}
 // Riad family home
 box(12,7,10,wall,0,3.5,-11);box(12.5,.45,10.5,teal,0,7.15,-11);
 box(4.2,3.4,.25,wood,0,1.7,-5.85);box(3.2,2.4,.18,gold,0,1.55,-5.68);
@@ -176,6 +179,7 @@ function makeWalker(x,z,index){
 for(let i=0;i<9;i++)makeWalker(-20+(i%5)*8,-12+Math.floor(i/5)*17,i);
 for(let i=0;i<5;i++){
  const x=24+i*8,z=-12-(i%2)*9;
+ addSolid(x,z,6.4,5.4);
  box(6,5,5,i%2?wall:pale,x,2.5,z);box(6.2,.25,5.2,teal,x,5.05,z);
  box(2.4,2.1,.18,wood,x,1.35,z+2.58);box(2.1,.15,.22,gold,x,2.45,z+2.45);
  for(let j=0;j<3;j++)box(.65,.65,.3,[red,gold,teal][j],x-1+j,.9,z+2.7);
@@ -224,7 +228,7 @@ function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(ani
     taxi.position.x=THREE.MathUtils.clamp(taxi.position.x,-78,78);taxi.position.z=THREE.MathUtils.clamp(taxi.position.z,-78,78);
     taxiWheels.forEach(w=>{w.rotation.x+=taxiSpeed*dt*1.8});
     player.position.copy(taxi.position);yaw=taxi.rotation.y;
-  } else if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35;legL.rotation.x=Math.sin(t*.012)*.55;legR.rotation.x=-Math.sin(t*.012)*.55}
+  } else if(f||s){const speed=dt*5.2;const nextX=player.position.x+Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;const nextZ=player.position.z-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;const safeX=THREE.MathUtils.clamp(nextX,-84,84),safeZ=THREE.MathUtils.clamp(nextZ,-84,84);if(!blockedAt(safeX,player.position.z))player.position.x=safeX;if(!blockedAt(player.position.x,safeZ))player.position.z=safeZ;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35;legL.rotation.x=Math.sin(t*.012)*.55;legR.rotation.x=-Math.sin(t*.012)*.55}
   else if(!drivingTaxi){armL.rotation.x=THREE.MathUtils.damp(armL.rotation.x,0,8,dt);armR.rotation.x=THREE.MathUtils.damp(armR.rotation.x,0,8,dt);legL.rotation.x=THREE.MathUtils.damp(legL.rotation.x,0,8,dt);legR.rotation.x=THREE.MathUtils.damp(legR.rotation.x,0,8,dt)}
   const followDistance=drivingTaxi?10:7;
   const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*followDistance,drivingTaxi?6:4.5,player.position.z+Math.cos(yaw)*followDistance);camera.position.lerp(target,.09);camera.lookAt(player.position.x,drivingTaxi?1.1:1.2,player.position.z);
