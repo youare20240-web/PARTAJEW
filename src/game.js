@@ -18,14 +18,34 @@ const hemi = new THREE.HemisphereLight(0xffe9cf, 0x455b4d, 2.0); scene.add(hemi)
 const sun = new THREE.DirectionalLight(0xffe2b2, 3.2); sun.position.set(-18,28,12); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
 const fill = new THREE.PointLight(0xffc77d, 18, 30); fill.position.set(4,5,-8); scene.add(fill);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const sand=mat(0xc69b69), wall=mat(0xd9b88c), pale=mat(0xe4cfaa), teal=mat(0x1d6860), dark=mat(0x253b35), wood=mat(0x69452d), tile=mat(0x246e68), red=mat(0x9b4536), gold=mat(0xc79b4f), glass=new THREE.MeshStandardMaterial({color:0x9dcac4,roughness:.22,metalness:.15});
+function makeSurface(kind,base,roughness=.9){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#'+base.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,512);
+ if(kind==='zellige'){
+  const colors=['#17665f','#287f75','#d6b66f','#f0dfb8','#9b4536'];
+  for(let y=-32;y<544;y+=64)for(let x=-32;x<544;x+=64){
+   const col=colors[Math.floor(Math.random()*colors.length)];ctx.fillStyle=col;
+   ctx.save();ctx.translate(x+32,y+32);ctx.rotate(Math.PI/4);ctx.fillRect(-21,-21,42,42);
+   ctx.strokeStyle='#e5c987';ctx.lineWidth=3;ctx.strokeRect(-15,-15,30,30);ctx.restore();
+  }
+ }else if(kind==='wood'){
+  for(let i=0;i<95;i++){ctx.strokeStyle=i%3?'rgba(40,20,10,.13)':'rgba(245,190,115,.16)';ctx.lineWidth=1+Math.random()*4;ctx.beginPath();let y=Math.random()*512;ctx.moveTo(0,y);ctx.bezierCurveTo(150,y-18,330,y+18,512,y+Math.random()*12-6);ctx.stroke()}
+ }else if(kind==='stone'||kind==='plaster'||kind==='sand'){
+  for(let i=0;i<8500;i++){const v=Math.random();ctx.fillStyle=v>.5?'rgba(255,239,205,.12)':'rgba(45,31,20,.10)';const s=kind==='stone'?2+Math.random()*13:1+Math.random()*4;ctx.fillRect(Math.random()*512,Math.random()*512,s,s)}
+  if(kind==='stone'){ctx.strokeStyle='rgba(75,54,35,.28)';ctx.lineWidth=3;for(let y=0;y<512;y+=86){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();}}
+ }
+ const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(kind==='zellige'?2:3,kind==='wood'?2:3);map.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const bump=map.clone();bump.colorSpace=THREE.NoColorSpace;
+ return new THREE.MeshStandardMaterial({color:0xffffff,map,bumpMap:bump,bumpScale:kind==='plaster'?.045:kind==='sand'?.12:.08,roughness,metalness:kind==='zellige'?.08:0});
+}
+const sand=makeSurface('sand',0xc69b69), wall=makeSurface('plaster',0xd9b88c), pale=makeSurface('stone',0xe4cfaa), teal=mat(0x1d6860), dark=mat(0x253b35), wood=makeSurface('wood',0x69452d,.78), tile=makeSurface('zellige',0x246e68,.32), red=makeSurface('stone',0x9b4536), gold=mat(0xc79b4f,.42), glass=new THREE.MeshStandardMaterial({color:0x9dcac4,roughness:.12,metalness:.25,envMapIntensity:1.2});
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function cylinder(r1,r2,h,m,x,y,z,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 function boxLocal(w,h,d,m,x,y,z,parent){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 
 // Medina plaza and stone lanes
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),sand);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-for(let i=-5;i<=5;i++)box(2.5,.025,180,mat(i%2?0xb78d60:0xc9a477),i*2.7,.01,0);
+const paving=makeSurface('stone',0xb99a73);for(let i=-5;i<=5;i++)box(2.5,.025,180,paving,i*2.7,.01,0);
 for(let i=0;i<34;i++){let x=(Math.random()-.5)*95,z=-28-Math.random()*65,w=4+Math.random()*7,h=5+Math.random()*13,d=4+Math.random()*7;box(w,h,d,[wall,pale,sand][i%3],x,h/2,z);box(w+.15,.3,d+.15,red,x,h+.12,z)}
 // Riad family home
 box(12,7,10,wall,0,3.5,-11);box(12.5,.45,10.5,teal,0,7.15,-11);
