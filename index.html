@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#123c35">
+  <meta name="description" content="PARTAJEW: una aventura de vida y mundo abierto inspirada en Marruecos.">
+  <title>PARTAJEW — Vida en Marruecos</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <div id="intro" class="intro">
+    <div class="intro-mark">PARTAJEW</div>
+    <div class="intro-sub">VIDA EN MARRUECOS</div>
+    <p>Una nueva vida comienza en casa.</p>
+    <button id="startBtn">COMENZAR</button>
+  </div>
+  <div id="hud" class="hud">
+    <div class="brand"><strong>PARTAJEW</strong><span>VIDA EN MARRUECOS</span></div>
+    <div class="location"><span class="dot"></span> MARRAKECH · MEDINA</div>
+    <div class="hud-right"><span id="clock">08:00</span><button id="timeBtn" title="Cambiar hora">DÍA / NOCHE</button><button id="helpBtn" title="Controles">?</button></div>
+  </div>
+  <div id="welcome" class="welcome"><strong>Tu historia empieza aquí</strong><span>Explora el barrio, conoce a tus vecinos y construye un futuro para tu familia.</span></div>
+  <div id="help" class="help hidden"><strong>CONTROLES</strong><p>WASD o flechas: moverte</p><p>Ratón: girar la cámara · Arrastra en móvil</p><p>Acércate a la casa para descubrir tu primer hogar.</p><button id="closeHelp">ENTENDIDO</button></div>
+  <div class="mobile-controls" aria-label="Controles táctiles"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
+  <div id="interaction" class="interaction hidden">Has llegado a tu nuevo hogar.</div>
+  <div class="footer">PROTOTIPO JUGABLE · VERSIÓN 0.1</div>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
