@@ -108,6 +108,7 @@ function enterHome(){insideHome=true;player.position.set(roomX,0,4.7);yaw=0;show
 function leaveHome(){insideHome=false;player.position.set(0,0,-4.2);yaw=Math.PI;showPrompt('Has salido de casa. Explora Marrakech y descubre nuevas oportunidades.')}
 addEventListener('keydown',e=>{
  if(e.key.toLowerCase()!=='e')return;
+ if(drivingTaxi)return;
  if(!insideHome && Math.hypot(player.position.x,player.position.z+5.8)<3.1){enterHome();return}
  if(insideHome && Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5){leaveHome();return}
  if(insideHome && !familyMissionDone && Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2){
@@ -149,6 +150,7 @@ function setMoney(){document.getElementById('money').textContent=money.toLocaleS
 function setQuest(title,description){document.getElementById('questTitle').textContent=title;document.getElementById('questText').textContent=description}
 addEventListener('keydown',e=>{
  if(e.key.toLowerCase()!=='e')return;
+ if(drivingTaxi)return;
  if(!hasParcel&&!deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2){
   hasParcel=true;parcel.visible=false;document.getElementById('inventory').textContent='PAQUETE';
   setQuest('Entrega el paquete','Lleva el encargo al punto verde al otro lado de la plaza.');
