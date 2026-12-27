@@ -71,7 +71,7 @@ for(const x of [-4.3,4.3]){box(1.2,2.6,.18,teal,x,1.3,-5.82);cylinder(.6,.6,.18,
 for(const x of [-4,-2,2,4]){box(.85,1.3,.16,teal,x,4.2,-5.78);box(.95,.12,.22,gold,x,4.9,-5.7);box(.12,1.4,.22,gold,x,4.2,-5.68)}
 for(const z of [-8,-11,-14])for(const x of [-6.08,6.08])box(.13,.5,.13,gold,x,2,z);
 // Market stalls
-for(let i=0;i<7;i++){let x=-18+i*5.5;box(3.8,2.7,3.2,wall,x,1.35,-1);box(4.1,.25,3.5,i%2?red:teal,x,2.85,-1);box(3.6,.7,.5,wood,x,1.1,1)}
+for(let i=0;i<7;i++){let x=-18+i*5.5;addSolid(x,-1,3.9,3.3);box(3.8,2.7,3.2,wall,x,1.35,-1);box(4.1,.25,3.5,i%2?red:teal,x,2.85,-1);box(3.6,.7,.5,wood,x,1.1,1)}
 function palm(x,z){cylinder(.22,.38,5,wood,x,2.5,z);const crown=new THREE.Group();for(let i=0;i<8;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.35,4,5),mat(0x39734b));leaf.rotation.z=Math.PI/2;leaf.rotation.y=i*Math.PI/4;leaf.position.set(Math.cos(i*Math.PI/4)*1.5,0,Math.sin(i*Math.PI/4)*1.5);crown.add(leaf)}crown.position.set(x,5,z);scene.add(crown)}
 for(const p of [[-13,-8],[-15,8],[13,-16],[16,5],[8,15],[-9,19]])palm(...p);
 for(const x of [-10,10])for(const z of [-2,12]){cylinder(.08,.12,3,dark,x,1.5,z);box(.65,.16,.65,gold,x,3,z);const l=new THREE.PointLight(0xffc47a,2.5,12);l.position.set(x,3.5,z);scene.add(l)}
@@ -223,9 +223,9 @@ function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(ani
     taxiSpeed*=Math.pow(.985,dt*60);
     taxiSteer=THREE.MathUtils.damp(taxiSteer,steer,.12,dt);
     taxi.rotation.y+=taxiSteer*dt*(taxiSpeed/7);
-    taxi.position.x+=Math.sin(taxi.rotation.y)*taxiSpeed*dt;
-    taxi.position.z-=Math.cos(taxi.rotation.y)*taxiSpeed*dt;
-    taxi.position.x=THREE.MathUtils.clamp(taxi.position.x,-78,78);taxi.position.z=THREE.MathUtils.clamp(taxi.position.z,-78,78);
+    const taxiNextX=THREE.MathUtils.clamp(taxi.position.x+Math.sin(taxi.rotation.y)*taxiSpeed*dt,-78,78);
+    const taxiNextZ=THREE.MathUtils.clamp(taxi.position.z-Math.cos(taxi.rotation.y)*taxiSpeed*dt,-78,78);
+    if(!blockedAt(taxiNextX,taxiNextZ,1.25)){taxi.position.x=taxiNextX;taxi.position.z=taxiNextZ}else{taxiSpeed=0}
     taxiWheels.forEach(w=>{w.rotation.x+=taxiSpeed*dt*1.8});
     player.position.copy(taxi.position);yaw=taxi.rotation.y;
   } else if(f||s){const speed=dt*5.2;const nextX=player.position.x+Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;const nextZ=player.position.z-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;const safeX=THREE.MathUtils.clamp(nextX,-84,84),safeZ=THREE.MathUtils.clamp(nextZ,-84,84);if(!blockedAt(safeX,player.position.z))player.position.x=safeX;if(!blockedAt(player.position.x,safeZ))player.position.z=safeZ;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35;legL.rotation.x=Math.sin(t*.012)*.55;legR.rotation.x=-Math.sin(t*.012)*.55}
