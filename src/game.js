@@ -141,7 +141,19 @@ function enterHome(){insideHome=true;player.position.set(roomX,0,4.7);yaw=0;show
 function leaveHome(){insideHome=false;player.position.set(0,0,-4.2);yaw=Math.PI;showPrompt('Has salido de casa. Explora Marrakech y descubre nuevas oportunidades.')}
 addEventListener('keydown',e=>{
  if(e.key.toLowerCase()!=='e')return;
- if(drivingTaxi)return;
+ if(drivingTaxi){
+  drivingTaxi=false;taxiSpeed=0;
+  player.position.set(taxi.position.x+2.2,0,taxi.position.z);
+  yaw=taxi.rotation.y;
+  showPrompt('Has bajado del taxi. Puedes seguir explorando.');
+  return;
+ }
+ if(Math.hypot(player.position.x-taxi.position.x,player.position.z-taxi.position.z)<3.3){
+  drivingTaxi=true;taxiSpeed=0;
+  player.position.copy(taxi.position);yaw=taxi.rotation.y;
+  showPrompt('Taxi listo. Conduce con WASD o las flechas. Pulsa E para bajar.');
+  return;
+ }
  if(!insideHome && Math.hypot(player.position.x,player.position.z+5.8)<3.1){enterHome();return}
  if(insideHome && Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5){leaveHome();return}
  if(insideHome && !familyMissionDone && Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2){
