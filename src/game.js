@@ -35,8 +35,22 @@ function makeSurface(kind,base,roughness=.9){
   if(kind==='stone'){ctx.strokeStyle='rgba(75,54,35,.28)';ctx.lineWidth=3;for(let y=0;y<512;y+=86){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();}}
  }
  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(kind==='zellige'?2:3,kind==='wood'?2:3);map.anisotropy=renderer.capabilities.getMaxAnisotropy();
- const bump=map.clone();bump.colorSpace=THREE.NoColorSpace;
- return new THREE.MeshStandardMaterial({color:0xffffff,map,bumpMap:bump,bumpScale:kind==='plaster'?.045:kind==='sand'?.12:.08,roughness,metalness:kind==='zellige'?.08:0});
+ // Derive a tangent-space normal map from the procedural surface height.
+ const pixels=ctx.getImageData(0,0,512,512).data;
+ const heights=new Float32Array(512*512);
+ for(let i=0,p=0;i<pixels.length;i+=4,p++)heights[p]=(pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114)/255;
+ const normalCanvas=document.createElement('canvas');normalCanvas.width=normalCanvas.height=512;
+ const nctx=normalCanvas.getContext('2d');const normalImage=nctx.createImageData(512,512);
+ const strength=kind==='zellige'?2.8:kind==='stone'?1.5:kind==='wood'?1.2:kind==='sand'?.65:1.0;
+ for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+  const at=y*512+x,left=y*512+Math.max(0,x-1),right=y*512+Math.min(511,x+1),up=Math.max(0,y-1)*512+x,down=Math.min(511,y+1)*512+x;
+  let nx=(heights[left]-heights[right])*strength,ny=(heights[up]-heights[down])*strength,nz=1;
+  const len=Math.hypot(nx,ny,nz)||1;nx/=len;ny/=len;nz/=len;
+  const q=at*4;normalImage.data[q]=(nx*.5+.5)*255;normalImage.data[q+1]=(ny*.5+.5)*255;normalImage.data[q+2]=(nz*.5+.5)*255;normalImage.data[q+3]=255;
+ }
+ nctx.putImageData(normalImage,0,0);
+ const normalMap=new THREE.CanvasTexture(normalCanvas);normalMap.colorSpace=THREE.NoColorSpace;normalMap.wrapS=normalMap.wrapT=THREE.RepeatWrapping;normalMap.repeat.copy(map.repeat);normalMap.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ return new THREE.MeshStandardMaterial({color:0xffffff,map,normalMap,normalScale:new THREE.Vector2(kind==='zellige'?.85:kind==='stone'?.65:.4,kind==='wood'?.25:.55),roughness,metalness:kind==='zellige'?.08:0});
 }
 const sand=makeSurface('sand',0xc69b69), wall=makeSurface('plaster',0xd9b88c), pale=makeSurface('stone',0xe4cfaa), teal=mat(0x1d6860), dark=mat(0x253b35), wood=makeSurface('wood',0x69452d,.78), tile=makeSurface('zellige',0x246e68,.32), red=makeSurface('stone',0x9b4536), gold=mat(0xc79b4f,.42), glass=new THREE.MeshStandardMaterial({color:0x9dcac4,roughness:.12,metalness:.25,envMapIntensity:1.2});
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
