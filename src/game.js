@@ -55,11 +55,20 @@ const taxi=new THREE.Group();scene.add(taxi);taxi.position.set(7,0,5);
 const carbody=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,4),mat(0xd9d8c8,.45));carbody.position.y=.8;carbody.castShadow=true;taxi.add(carbody);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,1.9),mat(0xeee9d9,.35));roof.position.set(0,1.48,-.1);taxi.add(roof);
 const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.42,.15,4.02),red);stripe.position.y=1.0;taxi.add(stripe);
-for(const x of [-1.22,1.22])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.45,z);taxi.add(wheel)}
+const taxiWheels=[];
+for(const x of [-1.22,1.22])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,20),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.45,z);taxi.add(wheel);taxiWheels.push(wheel)}
+const taxiGlass=new THREE.MeshStandardMaterial({color:0x426b70,roughness:.18,metalness:.25});
+const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.72,.58,.08),taxiGlass);windshield.position.set(0,1.48,-1.02);taxi.add(windshield);
+const rearGlass=windshield.clone();rearGlass.position.z=.88;taxi.add(rearGlass);
+for(const x of [-.88,.88]){const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.06,.52,1.55),taxiGlass);sideWindow.position.set(x,1.48,-.08);taxi.add(sideWindow)}
+const bumperMat=mat(0xaaa99e,.4);
+for(const z of [-2.02,2.02]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.48,.2,.16),bumperMat);bumper.position.set(0,.52,z);taxi.add(bumper)}
+for(const x of [-.82,.82]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.08),new THREE.MeshStandardMaterial({color:0xffe6a1,emissive:0xffc65a,emissiveIntensity:.8}));lamp.position.set(x,.92,-2.04);taxi.add(lamp)}
+const taxiSeat=new THREE.Mesh(new THREE.BoxGeometry(1.35,.35,.55),dark);taxiSeat.position.set(0,1.05,.15);taxi.add(taxiSeat);
 
 // Keyboard, pointer and touch controls
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let yaw=0,drag=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.004;lastX=e.clientX}});
+let yaw=0,drag=false,lastX=0,drivingTaxi=false,taxiSpeed=0,taxiSteer=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.004;lastX=e.clientX}});
 const touch={forward:false,back:false,left:false,right:false};
 document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[k]=false))});
 let clockHours=8,clockAccum=0;
@@ -156,13 +165,26 @@ addEventListener('keydown',e=>{
 function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
   const f=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
   const s=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
-  if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35}
-  const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*7,4.5,player.position.z+Math.cos(yaw)*7);camera.position.lerp(target,.09);camera.lookAt(player.position.x,1.2,player.position.z);
+  if(drivingTaxi){
+    const throttle=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
+    const steer=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
+    taxiSpeed=THREE.MathUtils.clamp(taxiSpeed+throttle*dt*8,-5.5,13);
+    taxiSpeed*=Math.pow(.985,dt*60);
+    taxiSteer=THREE.MathUtils.damp(taxiSteer,steer,.12,dt);
+    taxi.rotation.y+=taxiSteer*dt*(taxiSpeed/7);
+    taxi.position.x+=Math.sin(taxi.rotation.y)*taxiSpeed*dt;
+    taxi.position.z-=Math.cos(taxi.rotation.y)*taxiSpeed*dt;
+    taxi.position.x=THREE.MathUtils.clamp(taxi.position.x,-78,78);taxi.position.z=THREE.MathUtils.clamp(taxi.position.z,-78,78);
+    taxiWheels.forEach(w=>{w.rotation.x+=taxiSpeed*dt*1.8});
+    player.position.copy(taxi.position);yaw=taxi.rotation.y;
+  } else if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35}
+  const followDistance=drivingTaxi?10:7;
+  const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*followDistance,drivingTaxi?6:4.5,player.position.z+Math.cos(yaw)*followDistance);camera.position.lerp(target,.09);camera.lookAt(player.position.x,drivingTaxi?1.1:1.2,player.position.z);
   clockAccum+=dt;if(clockAccum>35){clockAccum=0;clockHours=(clockHours+1)%24;applyTime()}
-  if(!insideHome){const nearDoor=Math.hypot(player.position.x,player.position.z+5.8)<3.1;if(nearDoor)showPrompt('Pulsa E para entrar en tu casa familiar.');else if(!familyMissionDone)prompt.classList.add('hidden')}
+  if(!insideHome&&!drivingTaxi){const nearTaxi=Math.hypot(player.position.x-taxi.position.x,player.position.z-taxi.position.z)<3.3;if(nearTaxi)showPrompt('Pulsa E para conducir el taxi marroquí.');const nearDoor=Math.hypot(player.position.x,player.position.z+5.8)<3.1;if(nearDoor)showPrompt('Pulsa E para entrar en tu casa familiar.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   else {const nearNpc=Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2;const nearExit=Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5;if(nearNpc&&!familyMissionDone)showPrompt('Pulsa E para hablar con tu familiar.');else if(nearExit)showPrompt('Pulsa E para salir de casa.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.7)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.55)*1.5;w.g.rotation.y=Math.sin(w.phase*.7)*.7});
-  markerRing.rotation.z+=dt*.7;markerRing.position.y=.12+Math.sin(t*.002)*.12;
+  if(drivingTaxi)showPrompt('CONDUCIENDO TAXI · WASD / FLECHAS · E PARA BAJAR');\n  markerRing.rotation.z+=dt*.7;markerRing.position.y=.12+Math.sin(t*.002)*.12;
   if(!hasParcel&&!deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2)showPrompt('Pulsa E para aceptar un encargo del comerciante.');
   if(hasParcel&&Math.hypot(player.position.x-destination.position.x,player.position.z-destination.position.z)<3.2)showPrompt('Pulsa E para entregar el paquete.');
   renderer.render(scene,camera)
