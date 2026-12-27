@@ -106,6 +106,53 @@ addEventListener('keydown',e=>{
  }
 });
 
+
+// Expansión del barrio: comerciantes, peatones y una misión de reparto
+const npcClothes=[mat(0x356b62),mat(0x8c4937),mat(0x34527c),mat(0xb18a43),mat(0x694d78)];
+const walkers=[];
+function makeWalker(x,z,index){
+ const g=new THREE.Group();
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,4,8),npcClothes[index%npcClothes.length]);torso.position.y=.9;g.add(torso);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(0xb77e59));face.position.y=1.57;g.add(face);
+ const legMat=mat(0x303b37);
+ for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.18),legMat);leg.position.set(side*.13,.28,0);g.add(leg)}
+ g.position.set(x,0,z);scene.add(g);walkers.push({g,origin:new THREE.Vector3(x,0,z),phase:index*1.7,speed:.35+index%3*.12});
+}
+for(let i=0;i<9;i++)makeWalker(-20+(i%5)*8,-12+Math.floor(i/5)*17,i);
+for(let i=0;i<5;i++){
+ const x=24+i*8,z=-12-(i%2)*9;
+ box(6,5,5,i%2?wall:pale,x,2.5,z);box(6.2,.25,5.2,teal,x,5.05,z);
+ box(2.4,2.1,.18,wood,x,1.35,z+2.58);box(2.1,.15,.22,gold,x,2.45,z+2.45);
+ for(let j=0;j<3;j++)box(.65,.65,.3,[red,gold,teal][j],x-1+j,.9,z+2.7);
+}
+const merchant=new THREE.Group();
+const merchantBody=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,5,10),mat(0x2d6756));merchantBody.position.y=.95;merchant.add(merchantBody);
+const merchantHead=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),mat(0xb77e59));merchantHead.position.y=1.78;merchant.add(merchantHead);
+merchant.position.set(-16,0,2.4);scene.add(merchant);
+const parcel=new THREE.Mesh(new THREE.BoxGeometry(.8,.7,.8),mat(0xc58b45));parcel.position.set(-15,.5,3.2);scene.add(parcel);
+const destination=new THREE.Group();destination.position.set(18,0,20);scene.add(destination);
+const markerRing=new THREE.Mesh(new THREE.TorusGeometry(1.7,.12,8,32),new THREE.MeshBasicMaterial({color:0x65e3b2}));
+markerRing.rotation.x=Math.PI/2;markerRing.position.y=.12;destination.add(markerRing);
+const markerBeam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.5,4,12,1,true),new THREE.MeshBasicMaterial({color:0x65e3b2,transparent:true,opacity:.18,side:THREE.DoubleSide}));
+markerBeam.position.y=2;destination.add(markerBeam);
+let money=2500,hasParcel=false,deliveryDone=false;
+function setMoney(){document.getElementById('money').textContent=money.toLocaleString('es-ES')}
+function setQuest(title,description){document.getElementById('questTitle').textContent=title;document.getElementById('questText').textContent=description}
+addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()!=='e')return;
+ if(!hasParcel&&!deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2){
+  hasParcel=true;parcel.visible=false;document.getElementById('inventory').textContent='PAQUETE';
+  setQuest('Entrega el paquete','Lleva el encargo al punto verde al otro lado de la plaza.');
+  showPrompt('Encargo aceptado: entrega el paquete en el marcador verde.');return;
+ }
+ if(hasParcel&&!deliveryDone&&Math.hypot(player.position.x-destination.position.x,player.position.z-destination.position.z)<3.2){
+  deliveryDone=true;hasParcel=false;money+=350;setMoney();document.getElementById('inventory').textContent='VACÍA';
+  destination.visible=false;setQuest('Encargo completado','Has ganado 350 MAD. Explora la medina para encontrar más oportunidades.');
+  showPrompt('¡Entrega realizada! Has ganado 350 MAD.');return;
+ }
+ if(deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2)showPrompt('Gracias por tu ayuda. Vuelve pronto para nuevos encargos.');
+});
+
 function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
   const f=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
   const s=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
@@ -114,8 +161,13 @@ function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(ani
   clockAccum+=dt;if(clockAccum>35){clockAccum=0;clockHours=(clockHours+1)%24;applyTime()}
   if(!insideHome){const nearDoor=Math.hypot(player.position.x,player.position.z+5.8)<3.1;if(nearDoor)showPrompt('Pulsa E para entrar en tu casa familiar.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   else {const nearNpc=Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2;const nearExit=Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5;if(nearNpc&&!familyMissionDone)showPrompt('Pulsa E para hablar con tu familiar.');else if(nearExit)showPrompt('Pulsa E para salir de casa.');else if(!familyMissionDone)prompt.classList.add('hidden')}
+  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.7)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.55)*1.5;w.g.rotation.y=Math.sin(w.phase*.7)*.7});
+  markerRing.rotation.z+=dt*.7;markerRing.position.y=.12+Math.sin(t*.002)*.12;
+  if(!hasParcel&&!deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2)showPrompt('Pulsa E para aceptar un encargo del comerciante.');
+  if(hasParcel&&Math.hypot(player.position.x-destination.position.x,player.position.z-destination.position.z)<3.2)showPrompt('Pulsa E para entregar el paquete.');
   renderer.render(scene,camera)
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 applyTime();
+setMoney();
