@@ -81,7 +81,7 @@ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.05,5,10),teal);body.po
 const head=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),mat(0xb77e59));head.position.y=1.92;head.castShadow=true;player.add(head);
 const cap=new THREE.Mesh(new THREE.SphereGeometry(.34,16,8,0,Math.PI*2,0,Math.PI/2),pale);cap.position.y=2.1;player.add(cap);
 const armL=boxLocal(.18,.75,.2,wood,-.52,1.1,0,player),armR=boxLocal(.18,.75,.2,wood,.52,1.1,0,player);
-boxLocal(.22,.65,.25,dark,-.2,.35,0,player);boxLocal(.22,.65,.25,dark,.2,.35,0,player);
+const legL=boxLocal(.22,.65,.25,dark,-.2,.35,0,player),legR=boxLocal(.22,.65,.25,dark,.2,.35,0,player);
 player.position.set(0,0,5);
 
 // Parked Moroccan-style taxi
@@ -224,7 +224,8 @@ function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(ani
     taxi.position.x=THREE.MathUtils.clamp(taxi.position.x,-78,78);taxi.position.z=THREE.MathUtils.clamp(taxi.position.z,-78,78);
     taxiWheels.forEach(w=>{w.rotation.x+=taxiSpeed*dt*1.8});
     player.position.copy(taxi.position);yaw=taxi.rotation.y;
-  } else if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35}
+  } else if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35;legL.rotation.x=Math.sin(t*.012)*.55;legR.rotation.x=-Math.sin(t*.012)*.55}
+  else if(!drivingTaxi){armL.rotation.x=THREE.MathUtils.damp(armL.rotation.x,0,8,dt);armR.rotation.x=THREE.MathUtils.damp(armR.rotation.x,0,8,dt);legL.rotation.x=THREE.MathUtils.damp(legL.rotation.x,0,8,dt);legR.rotation.x=THREE.MathUtils.damp(legR.rotation.x,0,8,dt)}
   const followDistance=drivingTaxi?10:7;
   const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*followDistance,drivingTaxi?6:4.5,player.position.z+Math.cos(yaw)*followDistance);camera.position.lerp(target,.09);camera.lookAt(player.position.x,drivingTaxi?1.1:1.2,player.position.z);
   clockAccum+=dt;if(clockAccum>35){clockAccum=0;clockHours=(clockHours+1)%24;applyTime()}
