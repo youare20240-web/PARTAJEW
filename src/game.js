@@ -97,7 +97,6 @@ function setNight(){clockHours=clockHours<18?21:8;applyTime()}
 document.getElementById('timeBtn').onclick=setNight;
 document.getElementById('helpBtn').onclick=()=>document.getElementById('help').classList.remove('hidden');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('help').classList.add('hidden');
-document.getElementById('startBtn').onclick=()=>{document.getElementById('intro').classList.add('out');setTimeout(()=>document.getElementById('intro')?.remove(),1100)};
 setTimeout(()=>{const w=document.getElementById('welcome');if(w)w.style.opacity='0'},9500);
 
 // PARTAJEW · Primera misión: entrar en casa y hablar con la familia
