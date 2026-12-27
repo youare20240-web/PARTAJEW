@@ -169,9 +169,9 @@ function makeWalker(x,z,index){
  const g=new THREE.Group();
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,4,8),npcClothes[index%npcClothes.length]);torso.position.y=.9;g.add(torso);
  const face=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(0xb77e59));face.position.y=1.57;g.add(face);
- const legMat=mat(0x303b37);
- for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.18),legMat);leg.position.set(side*.13,.28,0);g.add(leg)}
- g.position.set(x,0,z);scene.add(g);walkers.push({g,origin:new THREE.Vector3(x,0,z),phase:index*1.7,speed:.35+index%3*.12});
+ const legMat=mat(0x303b37),legs=[];
+ for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.18),legMat);leg.position.set(side*.13,.28,0);g.add(leg);legs.push(leg)}
+ g.position.set(x,0,z);scene.add(g);walkers.push({g,legs,origin:new THREE.Vector3(x,0,z),phase:index*1.7,speed:.35+index%3*.12});
 }
 for(let i=0;i<9;i++)makeWalker(-20+(i%5)*8,-12+Math.floor(i/5)*17,i);
 for(let i=0;i<5;i++){
@@ -230,7 +230,7 @@ function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(ani
   clockAccum+=dt;if(clockAccum>35){clockAccum=0;clockHours=(clockHours+1)%24;applyTime()}
   if(!insideHome&&!drivingTaxi){const nearTaxi=Math.hypot(player.position.x-taxi.position.x,player.position.z-taxi.position.z)<3.3;if(nearTaxi)showPrompt('Pulsa E para conducir el taxi marroquí.');const nearDoor=Math.hypot(player.position.x,player.position.z+5.8)<3.1;if(nearDoor)showPrompt('Pulsa E para entrar en tu casa familiar.');else if(!familyMissionDone)prompt.classList.add('hidden')}
   else {const nearNpc=Math.hypot(player.position.x-familyNpc.position.x,player.position.z-familyNpc.position.z)<3.2;const nearExit=Math.hypot(player.position.x-roomX,player.position.z-4.7)<2.5;if(nearNpc&&!familyMissionDone)showPrompt('Pulsa E para hablar con tu familiar.');else if(nearExit)showPrompt('Pulsa E para salir de casa.');else if(!familyMissionDone)prompt.classList.add('hidden')}
-  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.7)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.55)*1.5;w.g.rotation.y=Math.sin(w.phase*.7)*.7});
+  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.7)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.55)*1.5;w.g.rotation.y=Math.sin(w.phase*.7)*.7;w.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(w.phase*2.4+i*Math.PI)*.38})});
   if(drivingTaxi)showPrompt('CONDUCIENDO TAXI · WASD / FLECHAS · E PARA BAJAR');
   markerRing.rotation.z+=dt*.7;markerRing.position.y=.12+Math.sin(t*.002)*.12;
   if(!hasParcel&&!deliveryDone&&Math.hypot(player.position.x-merchant.position.x,player.position.z-merchant.position.z)<3.2)showPrompt('Pulsa E para aceptar un encargo del comerciante.');
