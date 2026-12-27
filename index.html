@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#123c35">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="PARTAJEW: una aventura de vida y mundo abierto inspirada en Marruecos.">
   <title>PARTAJEW — Vida en Marruecos</title>
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-  <div id="intro" class="intro">
+  <div id="intro" class="intro" aria-label="PARTAJEW">
     <div class="intro-mark">PARTAJEW</div>
-    <div class="intro-sub">VIDA EN MARRUECOS</div>
-    <p>Una nueva vida comienza en casa.</p>
-    <button id="startBtn">COMENZAR</button>
   </div>
+  <script>
+    window.setTimeout(() => {
+      const intro = document.getElementById("intro");
+      if (!intro) return;
+      intro.classList.add("out");
+      window.setTimeout(() => intro.remove(), 1300);
+    }, 4000);
+  </script>
   <div id="hud" class="hud">
     <div class="brand"><strong>PARTAJEW</strong><span>VIDA EN MARRUECOS</span></div>
     <div class="location"><span class="dot"></span> MARRAKECH · MEDINA</div>
