@@ -1,0 +1,84 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bc4c1);
+scene.fog = new THREE.Fog(0x9bc4c1, 24, 115);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 250);
+camera.position.set(0, 5.2, 10);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.prepend(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xffe9cf, 0x455b4d, 2.0); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe2b2, 3.2); sun.position.set(-18,28,12); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+const fill = new THREE.PointLight(0xffc77d, 18, 30); fill.position.set(4,5,-8); scene.add(fill);
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const sand=mat(0xc69b69), wall=mat(0xd9b88c), pale=mat(0xe4cfaa), teal=mat(0x1d6860), dark=mat(0x253b35), wood=mat(0x69452d), tile=mat(0x246e68), red=mat(0x9b4536), gold=mat(0xc79b4f), glass=new THREE.MeshStandardMaterial({color:0x9dcac4,roughness:.22,metalness:.15});
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cylinder(r1,r2,h,m,x,y,z,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function boxLocal(w,h,d,m,x,y,z,parent){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+
+// Medina plaza and stone lanes
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),sand);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+for(let i=-5;i<=5;i++)box(2.5,.025,180,mat(i%2?0xb78d60:0xc9a477),i*2.7,.01,0);
+for(let i=0;i<34;i++){let x=(Math.random()-.5)*95,z=-28-Math.random()*65,w=4+Math.random()*7,h=5+Math.random()*13,d=4+Math.random()*7;box(w,h,d,[wall,pale,sand][i%3],x,h/2,z);box(w+.15,.3,d+.15,red,x,h+.12,z)}
+// Riad family home
+box(12,7,10,wall,0,3.5,-11);box(12.5,.45,10.5,teal,0,7.15,-11);
+box(4.2,3.4,.25,wood,0,1.7,-5.85);box(3.2,2.4,.18,gold,0,1.55,-5.68);
+for(const x of [-4.3,4.3]){box(1.2,2.6,.18,teal,x,1.3,-5.82);cylinder(.6,.6,.18,gold,x,2.65,-5.72,16)}
+for(const x of [-4,-2,2,4]){box(.85,1.3,.16,teal,x,4.2,-5.78);box(.95,.12,.22,gold,x,4.9,-5.7);box(.12,1.4,.22,gold,x,4.2,-5.68)}
+for(const z of [-8,-11,-14])for(const x of [-6.08,6.08])box(.13,.5,.13,gold,x,2,z);
+// Market stalls
+for(let i=0;i<7;i++){let x=-18+i*5.5;box(3.8,2.7,3.2,wall,x,1.35,-1);box(4.1,.25,3.5,i%2?red:teal,x,2.85,-1);box(3.6,.7,.5,wood,x,1.1,1)}
+function palm(x,z){cylinder(.22,.38,5,wood,x,2.5,z);const crown=new THREE.Group();for(let i=0;i<8;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.35,4,5),mat(0x39734b));leaf.rotation.z=Math.PI/2;leaf.rotation.y=i*Math.PI/4;leaf.position.set(Math.cos(i*Math.PI/4)*1.5,0,Math.sin(i*Math.PI/4)*1.5);crown.add(leaf)}crown.position.set(x,5,z);scene.add(crown)}
+for(const p of [[-13,-8],[-15,8],[13,-16],[16,5],[8,15],[-9,19]])palm(...p);
+for(const x of [-10,10])for(const z of [-2,12]){cylinder(.08,.12,3,dark,x,1.5,z);box(.65,.16,.65,gold,x,3,z);const l=new THREE.PointLight(0xffc47a,2.5,12);l.position.set(x,3.5,z);scene.add(l)}
+cylinder(3.2,3.2,.55,tile,-12,.2,-15,32);cylinder(2.5,2.5,.16,glass,-12,.55,-15,32);cylinder(.3,.45,1.6,gold,-12,1.25,-15);
+const water=new THREE.Mesh(new THREE.CircleGeometry(2.45,32),new THREE.MeshStandardMaterial({color:0x3c9b9b,roughness:.18,metalness:.25}));water.rotation.x=-Math.PI/2;water.position.set(-12,.66,-15);scene.add(water);
+
+// Temporary player avatar; later replaced with a detailed character rig
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.05,5,10),teal);body.position.y=1.05;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),mat(0xb77e59));head.position.y=1.92;head.castShadow=true;player.add(head);
+const cap=new THREE.Mesh(new THREE.SphereGeometry(.34,16,8,0,Math.PI*2,0,Math.PI/2),pale);cap.position.y=2.1;player.add(cap);
+const armL=boxLocal(.18,.75,.2,wood,-.52,1.1,0,player),armR=boxLocal(.18,.75,.2,wood,.52,1.1,0,player);
+boxLocal(.22,.65,.25,dark,-.2,.35,0,player);boxLocal(.22,.65,.25,dark,.2,.35,0,player);
+player.position.set(0,0,5);
+
+// Parked Moroccan-style taxi
+const taxi=new THREE.Group();scene.add(taxi);taxi.position.set(7,0,5);
+const carbody=new THREE.Mesh(new THREE.BoxGeometry(2.4,.8,4),mat(0xd9d8c8,.45));carbody.position.y=.8;carbody.castShadow=true;taxi.add(carbody);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,1.9),mat(0xeee9d9,.35));roof.position.set(0,1.48,-.1);taxi.add(roof);
+const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.42,.15,4.02),red);stripe.position.y=1.0;taxi.add(stripe);
+for(const x of [-1.22,1.22])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.45,z);taxi.add(wheel)}
+
+// Keyboard, pointer and touch controls
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let yaw=0,drag=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.004;lastX=e.clientX}});
+const touch={forward:false,back:false,left:false,right:false};
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>touch[k]=false))});
+let clockHours=8,clockAccum=0;
+function applyTime(){const night=clockHours>=18||clockHours<6;scene.background.setHex(night?0x101c35:0x9bc4c1);scene.fog.color.setHex(night?0x17253b:0x9bc4c1);sun.intensity=night?.22:3.2;hemi.intensity=night?.42:2;fill.intensity=night?35:18;document.getElementById('clock').textContent=String(clockHours).padStart(2,'0')+':00'}
+function setNight(){clockHours=clockHours<18?21:8;applyTime()}
+document.getElementById('timeBtn').onclick=setNight;
+document.getElementById('helpBtn').onclick=()=>document.getElementById('help').classList.remove('hidden');
+document.getElementById('closeHelp').onclick=()=>document.getElementById('help').classList.add('hidden');
+document.getElementById('startBtn').onclick=()=>{document.getElementById('intro').classList.add('out');setTimeout(()=>document.getElementById('intro')?.remove(),1100)};
+setTimeout(()=>{const w=document.getElementById('welcome');if(w)w.style.opacity='0'},9500);
+function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
+  const f=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
+  const s=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
+  if(f||s){const speed=dt*5.2;player.position.x+=Math.sin(yaw)*f*speed+Math.cos(yaw)*s*speed;player.position.z+=-Math.cos(yaw)*f*speed+Math.sin(yaw)*s*speed;player.rotation.y=yaw+Math.atan2(s,f)*.45;armL.rotation.x=Math.sin(t*.012)*.35;armR.rotation.x=-Math.sin(t*.012)*.35}
+  const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*7,4.5,player.position.z+Math.cos(yaw)*7);camera.position.lerp(target,.09);camera.lookAt(player.position.x,1.2,player.position.z);
+  clockAccum+=dt;if(clockAccum>35){clockAccum=0;clockHours=(clockHours+1)%24;applyTime()}
+  const near=Math.hypot(player.position.x,player.position.z+6)<3.2;document.getElementById('interaction').classList.toggle('hidden',!near);
+  renderer.render(scene,camera)
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+applyTime();
