@@ -130,6 +130,40 @@ function shop(x,z,labelColor=0x9c5b42){
 }
 shop(-52,-22,0x9d6644);shop(53,-22,0x577a55);shop(-57,23,0xa46d46);shop(58,23,0x597c64);
 
+// Expanded playable village: residential streets and outer neighbourhood sectors.
+// These are game-design sectors, not official administrative barrio names.
+function districtRoadX(x){plane(11,205,mats.asphalt,x,.012,4);box(1.7,.16,205,mats.sidewalk,x-6.3,.08,4);box(1.7,.16,205,mats.sidewalk,x+6.3,.08,4);for(let z=-92;z<100;z+=12)box(.16,.02,3.8,mat(0xd8d4c6),x,.04,z)}
+function districtRoadZ(z){plane(285,11,mats.asphalt,0,.012,z);box(285,.16,1.6,mats.sidewalk,0,.08,z-6.3);box(285,.16,1.6,mats.sidewalk,0,.08,z+6.3);for(let x=-135;x<140;x+=12)box(3.8,.02,.16,mat(0xd8d4c6),x,.04,z)}
+for(const x of [-118,118])districtRoadX(x);
+for(const z of [-82,88])districtRoadZ(z);
+// Houses distributed across the north, south, east and west edges of the town.
+const outerHomes=[
+ [-145,-72,12,10,7,0xe4d5bb],[-128,-72,11,10,7,0xd7c3a2],[-103,-72,12,10,8,0xe9dcc6],
+ [102,-72,12,10,7,0xe1cfb1],[128,-72,13,10,8,0xe9dcc7],[147,-72,11,10,7,0xd9c4a4],
+ [-145,105,12,10,7,0xe8d8bd],[-127,105,11,10,8,0xd9c5a6],[-102,105,12,10,7,0xe4d4b8],
+ [102,105,12,10,7,0xe5d6bd],[128,105,13,10,8,0xd8c4a4],[147,105,11,10,7,0xe9ddc9],
+ [-145,18,11,10,7,0xdcc8aa],[-128,18,12,10,8,0xe9dcc8],[105,42,12,10,7,0xe2d1b3],[130,42,12,10,8,0xd9c5a8]
+];
+for(const h of outerHomes)house(...h);
+// Small public sports court on the edge of the residential area.
+const court=new THREE.Group();scene.add(court);court.position.set(132,0,4);
+box(34,.22,22,mat(0x567b62),0,.12,0,court);box(32,.04,20,mat(0xe4dfc9),0,.25,0,court);
+box(32,.035,.16,mat(0xe4dfc9),0,.28,-10,court);box(32,.035,.16,mat(0xe4dfc9),0,.28,10,court);
+box(.16,.035,20,mat(0xe4dfc9),-16,.28,0,court);box(.16,.035,20,mat(0xe4dfc9),16,.28,0,court);
+cyl(.08,.08,1.2,mats.gold,-12,.85,0,8,court);cyl(.08,.08,1.2,mats.gold,12,.85,0,8,court);
+addSolid(132,4,36,24);
+// Additional planted verges and trees connect the outer streets to the huerta.
+for(const x of [-150,-92,92,150])for(const z of [-55,58,118])roadsideTree(x,z,.85);
+const outerDistricts=[
+ {name:'Calles del norte',x:-105,z:-72,desc:'Has llegado a la zona norte del pueblo, con calles residenciales y caminos hacia la huerta.'},
+ {name:'Zona oeste',x:-140,z:18,desc:'Estás recorriendo las calles del sector oeste de Alquerías.'},
+ {name:'Zona este',x:142,z:42,desc:'Has llegado al sector este del pueblo y a sus espacios deportivos.'},
+ {name:'Calles del sur',x:108,z:104,desc:'Estás en la zona sur, entre viviendas y caminos de la huerta.'},
+ {name:'Pista deportiva',x:132,z:4,desc:'Un espacio de juego y deporte para la vida cotidiana del pueblo.'}
+];
+for(const l of outerDistricts){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xb8d98b}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
+landmarks.push(...outerDistricts);
+
 // Irrigated huerta plots, lemon/orange trees and acequia channels
 function citrusTree(x,z,scale=1,fruit=true){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(scale);
