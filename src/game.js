@@ -50,13 +50,61 @@ function mat(color,roughness=.85){return new THREE.MeshStandardMaterial({color,r
 function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function cyl(rt,rb,h,m,x,y,z,segments=12,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function plane(w,d,m,x,y,z){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
+
+// Real scanned PBR materials from Poly Haven (CC0):
+// aerial_asphalt_01, roof_tiles, white_plaster_02, concrete_floor_02 and dirt_floor.
+const pbrLoader=new THREE.TextureLoader();
+pbrLoader.setCrossOrigin('anonymous');
+function worldUVs(geometry,tileSize=3){
+ const position=geometry.attributes.position,normal=geometry.attributes.normal;
+ if(!position)return geometry;
+ const uvs=[];
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+  const nx=normal?normal.getX(i):0,ny=normal?normal.getY(i):1,nz=normal?normal.getZ(i):0;
+  let u,v;
+  if(Math.abs(ny)>.5){u=x/tileSize;v=z/tileSize}
+  else if(Math.abs(nx)>Math.abs(nz)){u=z/tileSize;v=y/tileSize}
+  else{u=x/tileSize;v=y/tileSize}
+  uvs.push(u,v);
+ }
+ geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ return geometry;
+}
+function makePbrMaterial(slug,{color=0xffffff,roughness=.9,tileSize=3,normalStrength=.65}={}){
+ const material=new THREE.MeshStandardMaterial({color,roughness});
+ const base='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+slug+'/'+slug;
+ const attach=(suffix,property,isColor=false)=>{
+  pbrLoader.load(base+suffix,texture=>{
+   texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+   texture.colorSpace=isColor?THREE.SRGBColorSpace:THREE.NoColorSpace;
+   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   material[property]=texture;
+   if(property==='normalMap')material.normalScale.set(normalStrength,normalStrength);
+   material.needsUpdate=true;
+  },undefined,error=>console.warn('Textura PBR no disponible:',slug,suffix,error));
+ };
+ attach('_diff_1k.jpg','map',true);
+ attach('_nor_gl_1k.jpg','normalMap');
+ attach('_rough_1k.jpg','roughnessMap');
+ material.userData.tileSize=tileSize;
+ return material;
+}
+const pbr={
+ asphalt:makePbrMaterial('aerial_asphalt_01',{roughness:.96,tileSize:30,normalStrength:.42}),
+ roof:makePbrMaterial('roof_tiles',{roughness:.93,tileSize:2,normalStrength:.82}),
+ plaster:makePbrMaterial('white_plaster_02',{roughness:.94,tileSize:2,normalStrength:.48}),
+ concrete:makePbrMaterial('concrete_floor_02',{roughness:.96,tileSize:2,normalStrength:.55}),
+ dirt:makePbrMaterial('dirt_floor',{roughness:1,tileSize:2,normalStrength:.72})
+};
 function roofHouse(x,z,w,d,h,color=0xa85d43){const m=mat(color,.9);const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,1.7,4),m);roof.scale.set(1,.7,d/w);roof.position.set(x,h+.85,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof)}
 const solids=[];
 function addSolid(x,z,w,d,kind='building'){solids.push({x,z,hw:w/2,hd:d/2,kind})}
 function blocked(x,z,r=.48){return solids.some(s=>!(driving&&s.kind==='car')&&Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r)}
 
 // Ground and the huerta beyond the village
-plane(1900,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
+const huertaGround=plane(1900,1500,pbr.dirt,0,-.18,0);
+worldUVs(huertaGround.geometry,pbr.dirt.userData.tileSize);
 // Las calles del casco urbano se dibujan desde sus trazados OSM reales.
 // Se evita la cuadrícula artificial para respetar curvas, cruces y manzanas.
 
@@ -224,7 +272,7 @@ async function loadRealBuildings(){
     const geometry=new THREE.ExtrudeGeometry(shape,{depth:item.height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);
     const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd9cdb8,roughness:.92}));
     building.castShadow=true;building.receiveShadow=true;scene.add(building);
-    const roofGeo=new THREE.ShapeGeometry(shape);roofGeo.rotateX(-Math.PI/2);
+    const roofGeo=new THREE.ShapeGeometry(shape);roofGeo.rotateX(-Math.PI/2);worldUVs(roofGeo,2);
     const color=roofColors[(item.index*13)%roofColors.length];
     const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color,roughness:.96}));
     roof.position.y=item.height;scene.add(roof);mapModel.buildings.push({points:item.points,color});
@@ -302,8 +350,10 @@ async function loadRealBuildings(){
    commercial:[0xa69b8a,0xaaa08f],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
   };
   const colors=paletteByKind[kind]||paletteByKind.grass;
-  const material=new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0,transparent:orthophotoLoaded,opacity:orthophotoLoaded?(kind==='water'?.55:.2):1,depthWrite:!orthophotoLoaded,side:THREE.DoubleSide});
-  const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);
+  const isField=['orchard','vineyard','allotments','farmland'].includes(kind);
+  const material=(isField?pbr.dirt.clone():new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0}));
+  material.transparent=orthophotoLoaded;material.opacity=orthophotoLoaded?(kind==='water'?.55:.2):1;material.depthWrite=!orthophotoLoaded;material.side=THREE.DoubleSide;
+  const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);worldUVs(geo,material.userData.tileSize||2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
   mapModel.areas.push({points:ring,kind,color:colors[Math.abs(seed)%colors.length],mesh});
   areaCount++;
@@ -370,10 +420,12 @@ async function loadRealBuildings(){
    }
    for(let i=0;i<clean.length;i++)vertices.push(left[i].x,.035,left[i].z,right[i].x,.035,right[i].z);
    for(let i=0;i<clean.length-1;i++){const b=i*2;indices.push(b,b+2,b+1,b+1,b+2,b+3)}
-   const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
+   const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();worldUVs(roadGeo,30);
    const isPath=['footway','path','pedestrian'].includes(kind),surface=String(tags.surface||'').toLowerCase();
    const roadColor=isPath?0xb9b5a8:(surface.includes('gravel')||surface.includes('unpaved')?0x9b927e:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464));
-   const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:roadColor,roughness:.94,side:THREE.DoubleSide}));
+   const roadMaterial=isPath?pbr.concrete.clone():(surface.includes('gravel')||surface.includes('unpaved')?pbr.dirt.clone():pbr.asphalt.clone());
+   roadMaterial.color.setHex(roadColor);roadMaterial.side=THREE.DoubleSide;
+   const road=new THREE.Mesh(roadGeo,roadMaterial);
    road.receiveShadow=true;scene.add(road);
    mapModel.roads.push({points:clean,name:String(tags.name||tags.ref||''),kind});
    if(!isPath&&(kind==='primary'||kind==='secondary'||kind==='tertiary')){
@@ -417,8 +469,9 @@ async function loadRealBuildings(){
   const fallbackHeight=buildingType==='house'||buildingType==='detached'||buildingType==='semidetached_house'?3.4:buildingType==='church'?9:buildingType==='apartments'||buildingType==='commercial'||buildingType==='retail'?6.2:4.2;
   const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):fallbackHeight;
   const hash=String(element.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);
-  const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92}));
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);worldUVs(geometry,2.4);
+  const wallMaterial=pbr.plaster.clone();wallMaterial.color.setHex(palette[hash%palette.length]);
+  const building=new THREE.Mesh(geometry,wallMaterial);
   building.castShadow=true;building.receiveShadow=true;scene.add(building);
   const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
   const minZ=Math.min(...pts.map(p=>p.z)),maxZ=Math.max(...pts.map(p=>p.z));
@@ -427,13 +480,13 @@ async function loadRealBuildings(){
   // Reconstrucción interpretativa de la fachada a partir de la foto Street View
   // y colocada sobre la huella OSM del edificio, sin inventar su parcela.
   if(isParish){
-   building.material=mat(0xe9dfc8,.9);
+   building.material=pbr.plaster.clone();building.material.color.setHex(0xe9dfc8);
    const cx=cxBuilding,cz=czBuilding;
    const width=Math.max(9,Math.min(24,maxX-minX));
    const facadeHeight=Math.max(7,Math.min(12,height+2));
    // La portada mira hacia el lado de la plaza (sur en esta vista local).
    const front=maxZ+.13;
-   const cream=mat(0xe9dfc8,.88),warmCream=mat(0xd9c7a6,.9);
+   const cream=pbr.plaster.clone(),warmCream=pbr.plaster.clone();cream.color.setHex(0xe9dfc8);warmCream.color.setHex(0xd9c7a6);
    const brick=mat(0x986047,.94),brickLight=mat(0xb17a5b,.9);
    const glass=mat(0x344c5a,.42),shadow=mat(0x202a30,.65),stone=mat(0xc9b18d,.88);
    // Zócalo y pilastras laterales.
@@ -495,7 +548,8 @@ async function loadRealBuildings(){
   const taggedRoof=String(tags['roof:colour']||tags['building:colour']||'').replace('#','').trim();
   if(/^[0-9a-f]{6}$/i.test(taggedRoof))roofColor=parseInt(taggedRoof,16);
   mapModel.buildings.push({points:pts,color:roofColor});
-  const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:roofColor,roughness:.96}));
+  const roofMaterial=pbr.roof.clone();roofMaterial.color.setHex(roofColor);
+  const roof=new THREE.Mesh(roofGeo,roofMaterial);
   roof.position.y=height;roof.receiveShadow=true;scene.add(roof);
   if(buildingWidth<45&&buildingDepth<45)addSolid(cxBuilding,czBuilding,Math.max(1,buildingWidth),Math.max(1,buildingDepth));
   buildingCount++;
