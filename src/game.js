@@ -112,8 +112,22 @@ function house(x,z,w=10,d=9,h=7,color=0xe0d1b7){
  const wall=mat(color,.92),g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  box(w,h,d,wall,0,h/2,0,g);box(w+.35,.35,d+.35,mats.roof,0,h+.17,0,g);
  box(1.7,2.8,.22,mats.wood,0,1.4,-d/2-.13,g);
- for(const side of [-1,1]){box(1.3,1.5,.18,mats.glass,side*w*.29,h*.57,-d/2-.14,g);box(1.7,.13,.5,mats.wood,side*w*.29,h*.57-0.8,-d/2-.1,g)}
+ box(.12,2.25,.08,mats.gold,.58,1.4,-d/2-.27,g);
+ box(1.95,.16,.35,mats.stone,0,2.95,-d/2-.2,g);
+ for(const side of [-1,1]){
+  const wx=side*w*.29;
+  box(1.3,1.5,.18,mats.glass,wx,h*.57,-d/2-.14,g);
+  box(1.48,.13,.24,mats.wood,wx,h*.57-.82,-d/2-.2,g);
+  box(.16,1.72,.16,mats.wood,wx-0.82,h*.57,-d/2-.24,g);
+  box(.16,1.72,.16,mats.wood,wx+0.82,h*.57,-d/2-.24,g);
+  box(1.55,.14,.18,mats.wood,wx,h*.57+.86,-d/2-.23,g);
+  box(1.55,.14,.18,mats.wood,wx,h*.57-.86,-d/2-.23,g);
+  box(.42,.12,.32,mats.terracotta,wx,h*.57-.98,-d/2-.32,g);
+ }
  box(w*.32,.16,.75,mats.wood,0,h*.66,-d/2-.35,g);
+ const chimney=box(.85,1.25,.85,mats.terracotta,w*.28,h+.72,d*.18,g);
+ box(1.05,.14,1.05,mats.stone,w*.28,h+1.38,d*.18,g);
+ for(const bx of [-w*.32,w*.32]){box(.18,.75,.18,mats.wood,bx,.55,-d/2-.38,g)}
  addSolid(x,z,w+1,d+1);
  return g;
 }
@@ -151,9 +165,11 @@ box(34,.22,22,mat(0x567b62),0,.12,0,court);box(32,.04,20,mat(0xe4dfc9),0,.25,0,c
 box(32,.035,.16,mat(0xe4dfc9),0,.28,-10,court);box(32,.035,.16,mat(0xe4dfc9),0,.28,10,court);
 box(.16,.035,20,mat(0xe4dfc9),-16,.28,0,court);box(.16,.035,20,mat(0xe4dfc9),16,.28,0,court);
 cyl(.08,.08,1.2,mats.gold,-12,.85,0,8,court);cyl(.08,.08,1.2,mats.gold,12,.85,0,8,court);
+for(const side of [-1,1]){box(2.4,1.5,.16,mat(0xe7e0ca),side*12,2.15,-.55,court);box(.12,1.1,.12,mats.gold,side*12,1.15,-.55,court);cyl(.55,.55,.08,mat(0xe9e1c8),side*12,2.8,-.55,20,court)}
 addSolid(132,4,36,24);
 // Additional planted verges and trees connect the outer streets to the huerta.
 for(const x of [-150,-92,92,150])for(const z of [-55,58,118])roadsideTree(x,z,.85);
+const landmarks=[];
 const outerDistricts=[
  {name:'Calles del norte',x:-105,z:-72,desc:'Has llegado a la zona norte del pueblo, con calles residenciales y caminos hacia la huerta.'},
  {name:'Zona oeste',x:-140,z:18,desc:'Estás recorriendo las calles del sector oeste de Alquerías.'},
@@ -189,14 +205,25 @@ for(let x=-14;x<=14;x+=4){cyl(.12,.12,1.1,mats.gold,x,2.35,-134,8);cyl(.12,.12,1
 // Landmarks with plaques
 function plaque(x,z,title){const p=new THREE.Group();scene.add(p);box(2.3,1.3,.18,mats.wood,x,1.15,z,p);box(2.05,1.05,.08,mats.gold,x,1.15,z-.12,p);return p}
 const churchPlaque=plaque(-16,-23,'IGLESIA');
-const landmarks=[
+landmarks.push(
  {name:'Iglesia de San Juan Bautista',x:-8,z:-22,desc:'La iglesia parroquial es uno de los lugares históricos más reconocibles de Alquerías.'},
  {name:'Plaza Alejo Molina',x:-22,z:17,desc:'Estás en el corazón del pueblo. Aquí empieza tu recorrido por Alquerías.'},
  {name:'La huerta murciana',x:88,z:92,desc:'Los caminos de la huerta, los cítricos y las acequias forman parte del paisaje de Alquerías.'},
  {name:'Río Segura',x:20,z:-119,desc:'El río Segura discurre al norte de Alquerías, junto al paisaje de la Vega Media.'},
  {name:'Casa Torre Miralles',x:46,z:45,desc:'Este lugar recuerda el patrimonio tradicional de Alquerías.'}
-];
+);
 for(const l of landmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xf0d18a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
+
+// Fine-scale village details: roof tiles, utility poles, street signs and orchard edges.
+const detailMat=mat(0xd9cbb0,.95), ironMat=mat(0x3e4b43,.7);
+function utilityPole(x,z){cyl(.12,.16,7,mats.wood,x,3.5,z,8);box(2.2,.12,.12,ironMat,x,6.65,z);for(const dx of [-.75,0,.75]){cyl(.035,.035,.55,ironMat,x+dx,6.95,z,6)}}
+for(const [x,z] of [[-90,-38],[-90,38],[90,-38],[90,72],[-145,80],[145,80]])utilityPole(x,z);
+function streetSign(x,z,rot=0){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;cyl(.07,.09,2.5,ironMat,0,1.25,0,8,g);box(2.2,.55,.12,mat(0x55745b),0,2.25,0,g);box(2.02,.37,.04,detailMat,0,2.25,-.08,g)}
+streetSign(-10,-11,0);streetSign(10,44,Math.PI/2);streetSign(110,-80,Math.PI/2);streetSign(-112,88,0);
+function huertaEdge(x,z){box(5,.18,.18,mats.wood,x,.55,z);for(let dx=-2;dx<=2;dx+=2)cyl(.07,.07,1.1,mats.wood,x+dx,.55,z,8)}
+for(let x=-145;x<150;x+=18){huertaEdge(x,160);huertaEdge(x,62)}
+for(let i=0;i<18;i++){const x=-130+i*15;const post=cyl(.045,.06,1.4,ironMat,x,.7,-102,6);box(.12,.12,.12,mat(0xe8d7a8),x,1.42,-102)}
+
 
 // More village life: benches, street trees, planters, bins and warm public lighting.
 const streetLights=[];
