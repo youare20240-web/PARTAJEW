@@ -346,8 +346,19 @@ function makeTrafficCar(x,z,color,dir,speed){
  const paint=mat(color,.42), glass=mat(0x9ab8bd,.22);
  box(1.9,.68,3.8,paint,0,.72,0,g);
  box(1.58,.62,1.85,glass,0,1.34,-.08,g);
- box(1.62,.12,.08,mat(0xffe6a1,.25),0,.82,-1.94,g);
- box(1.62,.12,.08,mat(0xb72d27,.3),0,.82,1.94,g);
+ // Distinct front and rear light clusters with emissive lenses.
+ const headlamp=new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd77a,emissiveIntensity:1.7,roughness:.25});
+ const tailLamp=new THREE.MeshStandardMaterial({color:0x9e1717,emissive:0xff241c,emissiveIntensity:1.25,roughness:.3});
+ for(const side of [-1,1]){
+  box(.42,.16,.07,headlamp,side*.62,.78,-1.94,g);
+  box(.42,.16,.07,tailLamp,side*.62,.78,1.94,g);
+ }
+ // Mirrors and lower bumpers add readable vehicle proportions.
+ for(const side of [-1,1]){
+  box(.2,.12,.28,paint,side*.91,1.2,-.55,g);
+ }
+ box(1.82,.16,.16,mat(0x303638,.7),0,.43,-1.94,g);
+ box(1.82,.16,.16,mat(0x303638,.7),0,.43,1.94,g);
  const rolling=[];
  for(const a of [-1,1])for(const b of [-1.18,1.18]){
   const wheel=cyl(.32,.32,.18,mats.pants,a*.98,.36,b,14,g);wheel.rotation.z=Math.PI/2;rolling.push(wheel);
