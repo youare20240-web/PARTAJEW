@@ -68,7 +68,7 @@ plane(1500,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-
 const osmOrigin={lat:38.0146,lon:-1.0366};
 async function loadRealBuildings(){
  const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
- const q='[out:json][timeout:25];(way["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+'););out geom;';
+ const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
  let data=null;
  for(const endpoint of endpoints){
@@ -83,39 +83,107 @@ async function loadRealBuildings(){
  }
  if(!data){console.warn('No se pudieron cargar los datos OSM; el mundo permanece disponible.');return}
  const palette=[0xe4d8c2,0xd8cbb7,0xe9e1d2,0xcdbda5,0xded3c1];
- let buildingCount=0,roadCount=0;
- for(const way of data.elements){
-  const coords=way.geometry;
-  if(!Array.isArray(coords)||coords.length<(way.tags?.highway?2:4))continue;
-  const pts=coords.map(p=>({
-   x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),
-   z:-(p.lat-osmOrigin.lat)*111320
-  }));
+ const roofPalette=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
+ let buildingCount=0,roadCount=0,areaCount=0,treeCount=0,waterCount=0;
+ const toLocal=p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320});
+ const same=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-7;
+ function outerRings(element){
+  if(Array.isArray(element.geometry)&&element.geometry.length>=4)return [element.geometry];
+  if(element.type!=='relation')return [];
+  const parts=(element.members||[]).filter(m=>m.role==='outer'&&Array.isArray(m.geometry)&&m.geometry.length>=2).map(m=>m.geometry.slice());
+  const rings=[];
+  while(parts.length){
+   let ring=parts.shift(),joined=true,guard=0;
+   while(joined&&guard++<parts.length+3){
+    joined=false;
+    const first=ring[0],last=ring[ring.length-1];
+    if(same({x:first.lon,y:first.lat},{x:last.lon,y:last.lat}))break;
+    for(let i=0;i<parts.length;i++){
+     const seg=parts[i],a=seg[0],b=seg[seg.length-1];
+     if(same({x:last.lon,y:last.lat},{x:a.lon,y:a.lat})){ring=ring.concat(seg.slice(1));parts.splice(i,1);joined=true;break}
+     if(same({x:last.lon,y:last.lat},{x:b.lon,y:b.lat})){ring=ring.concat(seg.slice(0,-1).reverse());parts.splice(i,1);joined=true;break}
+     if(same({x:first.lon,y:first.lat},{x:b.lon,y:b.lat})){ring=seg.slice(0,-1).concat(ring);parts.splice(i,1);joined=true;break}
+     if(same({x:first.lon,y:first.lat},{x:a.lon,y:a.lat})){ring=seg.slice(1).reverse().concat(ring);parts.splice(i,1);joined=true;break}
+    }
+   }
+   if(ring.length>=4&&same({x:ring[0].lon,y:ring[0].lat},{x:ring[ring.length-1].lon,y:ring[ring.length-1].lat}))rings.push(ring);
+  }
+  return rings;
+ }
+ function pointInRing(x,z,ring){
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const a=ring[i],b=ring[j];
+   if(((a.z>z)!==(b.z>z))&&(x<(b.x-a.x)*(z-a.z)/(b.z-a.z+1e-9)+a.x))inside=!inside;
+  }
+  return inside;
+ }
+ function addMappedArea(ring,kind,seed){
+  if(ring.length<4)return;
+  const shape=new THREE.Shape();
+  ring.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));
+  shape.closePath();
+  const paletteByKind={
+   orchard:[0x82905a,0x89965e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
+   grass:[0x78915c,0x819961],residential:[0xa69b83,0xada18d],industrial:[0x8a8980,0x939187],
+   commercial:[0xa69b8a,0xaaa08f],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
+  };
+  const colors=paletteByKind[kind]||paletteByKind.grass;
+  const material=new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0,side:THREE.DoubleSide});
+  const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
+  areaCount++;
+  if(kind==='orchard'){
+   const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+   const rowMat=new THREE.LineBasicMaterial({color:0x68784b,transparent:true,opacity:.32});
+   for(let z=minZ+3;z<maxZ-2;z+=7){
+    const rowPts=[];
+    for(let x=minX+2;x<maxX-2;x+=3.5)if(pointInRing(x,z,ring))rowPts.push(new THREE.Vector3(x,-.115,z));
+    if(rowPts.length>1)scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rowPts),rowMat));
+   }
+  }
+ }
+ for(const element of data.elements){
+  const tags=element.tags||{};
+  if(element.type==='node'){
+   if(tags.natural==='tree'){
+    const p=toLocal({lat:element.lat,lon:element.lon});
+    if(Math.abs(p.x)<850&&Math.abs(p.z)<650){
+     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,1.8,7),mat(0x76583b,.96));
+     trunk.position.set(p.x,.9,p.z);trunk.castShadow=true;scene.add(trunk);
+     const crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,9,8),mat(0x567c48,.98));
+     crown.position.set(p.x,2.15,p.z);crown.scale.set(1,.82,1);crown.castShadow=true;scene.add(crown);treeCount++;
+    }
+   }
+   continue;
+  }
+  const rings=outerRings(element);
+  const coords=element.geometry;
+  const isRoad=!!tags.highway&&Array.isArray(coords);
+  const isWaterLine=!!tags.waterway&&!tags.building&&Array.isArray(coords)&&coords.length>=2;
+  if(!rings.length&&!isRoad&&!isWaterLine)continue;
+  const localRings=rings.map(r=>r.map(toLocal));
+  const pts=(isRoad||isWaterLine)?coords.map(toLocal):localRings[0];
   const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;
   if(Math.abs(cx)>850||Math.abs(cz)>650)continue;
-  if(way.tags?.highway){
-   const kind=way.tags.highway;
-   const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8};
-   const width=widths[kind]||3.2;
-   // Una sola banda continua por calle: uniones en inglete para evitar
-   // huecos y escalones entre los segmentos de la geometría cartográfica.
+  if(isRoad){
+   const kind=tags.highway;
+   const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8,pedestrian:4};
+   const explicitWidth=parseFloat(String(tags.width||'').replace('m',''));
+   const width=Number.isFinite(explicitWidth)?THREE.MathUtils.clamp(explicitWidth,1.2,18):widths[kind]||3.2;
    const clean=pts.filter((p,i)=>i===0||Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z)>.18);
    if(clean.length<2)continue;
    const left=[],right=[],vertices=[],indices=[];
    for(let i=0;i<clean.length;i++){
     const prev=clean[Math.max(0,i-1)],next=clean[Math.min(clean.length-1,i+1)];
-    let dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
-    dx/=len;dz/=len;
-    const nx=-dz,nz=dx;
-    let mx=nx,mz=nz;
+    let dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+    const nx=-dz,nz=dx;let mx=nx,mz=nz;
     if(i>0&&i<clean.length-1){
      const a=clean[i-1],b=clean[i],c=clean[i+1];
      const l1=Math.hypot(b.x-a.x,b.z-a.z)||1,l2=Math.hypot(c.x-b.x,c.z-b.z)||1;
-     const n1x=-(b.z-a.z)/l1,n1z=(b.x-a.x)/l1;
-     const n2x=-(c.z-b.z)/l2,n2z=(c.x-b.x)/l2;
+     const n1x=-(b.z-a.z)/l1,n1z=(b.x-a.x)/l1,n2x=-(c.z-b.z)/l2,n2z=(c.x-b.x)/l2;
      let bx=n1x+n2x,bz=n1z+n2z,bl=Math.hypot(bx,bz)||1;bx/=bl;bz/=bl;
-     const denom=Math.max(.35,Math.abs(bx*n2x+bz*n2z));
-     const miter=Math.min(width*.9,(width*.5)/denom);
+     const denom=Math.max(.35,Math.abs(bx*n2x+bz*n2z)),miter=Math.min(width*.9,(width*.5)/denom);
      mx=bx*miter/(width*.5);mz=bz*miter/(width*.5);
     }
     left.push({x:clean[i].x+mx*width*.5,z:clean[i].z+mz*width*.5});
@@ -123,59 +191,57 @@ async function loadRealBuildings(){
    }
    for(let i=0;i<clean.length;i++)vertices.push(left[i].x,.035,left[i].z,right[i].x,.035,right[i].z);
    for(let i=0;i<clean.length-1;i++){const b=i*2;indices.push(b,b+2,b+1,b+1,b+2,b+3)}
-   const roadGeo=new THREE.BufferGeometry();
-   roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-   roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
-   const isPath=kind==='footway'||kind==='path';
-   const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:isPath?0xb9b5a8:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464),roughness:.94,side:THREE.DoubleSide}));
+   const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
+   const isPath=['footway','path','pedestrian'].includes(kind),surface=String(tags.surface||'').toLowerCase();
+   const roadColor=isPath?0xb9b5a8:(surface.includes('gravel')||surface.includes('unpaved')?0x9b927e:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464));
+   const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:roadColor,roughness:.94,side:THREE.DoubleSide}));
    road.receiveShadow=true;scene.add(road);
-   // Bordes discretos y marcas centrales calculadas siguiendo la curva real.
    if(!isPath&&(kind==='primary'||kind==='secondary'||kind==='tertiary')){
-    const edgeMat=new THREE.MeshBasicMaterial({color:0x9a9b91,transparent:true,opacity:.32});
-    const edgePts=[left,right];
-    for(const edge of edgePts){
-     const eg=new THREE.BufferGeometry(),ev=[];
-     for(let i=0;i<edge.length;i++)ev.push(edge[i].x,.047,edge[i].z);
-     eg.setAttribute('position',new THREE.Float32BufferAttribute(ev,3));
-     eg.setDrawRange(0,edge.length);
-     const line=new THREE.Line(eg,edgeMat);scene.add(line);
-    }
+    const edgeMat=new THREE.LineBasicMaterial({color:0xb8b3a5,transparent:true,opacity:.28});
+    for(const edge of [left,right])scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edge.map(p=>new THREE.Vector3(p.x,.047,p.z))),edgeMat));
    }
    if(kind==='primary'||kind==='secondary'){
     const dashMat=new THREE.MeshBasicMaterial({color:0xe9e5d7});
-    let travelled=0;
     for(let i=0;i<clean.length-1;i++){
-     const a=clean[i],b=clean[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-     if(len<.2)continue;
+     const a=clean[i],b=clean[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.2)continue;
      const ux=dx/len,uz=dz/len;
      for(let d=2;d<len-2;d+=11){
-      const dashLen=Math.min(3.2,len-d-1);
-      const dash=new THREE.Mesh(new THREE.PlaneGeometry(.13,dashLen),dashMat);
+      const dashLen=Math.min(3.2,len-d-1),dash=new THREE.Mesh(new THREE.PlaneGeometry(.13,dashLen),dashMat);
       dash.rotation.x=-Math.PI/2;dash.rotation.z=-Math.atan2(ux,uz);
-      dash.position.set(a.x+ux*(d+dashLen/2),.052,a.z+uz*(d+dashLen/2));
-      scene.add(dash);
+      dash.position.set(a.x+ux*(d+dashLen/2),.052,a.z+uz*(d+dashLen/2));scene.add(dash);
      }
-     travelled+=len;
     }
    }
-   roadCount++;
+   roadCount++;continue;
+  }
+  if(isWaterLine){
+   const radius=tags.waterway==='river'?4.2:tags.waterway==='canal'?1.5:tags.waterway==='ditch'?.48:.8;
+   const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,-.075,p.z)));
+   scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,pts.length*3),radius,7,false),new THREE.MeshStandardMaterial({color:0x4c929d,roughness:.28,metalness:.08})));
+   waterCount++;continue;
+  }
+  const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':(tags.waterway==='riverbank'?'water':null));
+  if(landKind&&!tags.building){
+   const mappedKind=landKind==='orchard'?'orchard':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
+   for(const ring of localRings)addMappedArea(ring,mappedKind,Number(element.id)||0);
    continue;
   }
-  if(!way.tags?.building)continue;
-  const shape=new THREE.Shape();
-  pts.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));
-  shape.closePath();
-  const rawHeight=parseFloat(way.tags?.height);
-  const levels=parseFloat(way.tags?.['building:levels']);
-  const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):5.5;
-  const hash=String(way.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-  const tags=way.tags||{};
+  if(!tags.building)continue;
+  const shape=new THREE.Shape();pts.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
+  const rawHeight=parseFloat(tags.height),levels=parseFloat(tags['building:levels']);
+  const buildingType=String(tags.building||'').toLowerCase();
+  const fallbackHeight=buildingType==='house'||buildingType==='detached'||buildingType==='semidetached_house'?3.4:buildingType==='church'?9:buildingType==='apartments'||buildingType==='commercial'||buildingType==='retail'?6.2:4.2;
+  const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):fallbackHeight;
+  const hash=String(element.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
   const churchText=String(tags.name||tags['name:es']||'').toLowerCase();
-  const isParish=tags.building==='church'||tags.amenity==='place_of_worship'||churchText.includes('san juan bautista');
-  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
-  geometry.rotateX(-Math.PI/2);
+  const isParish=buildingType==='church'||tags.amenity==='place_of_worship'||churchText.includes('san juan bautista');
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);
   const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92}));
   building.castShadow=true;building.receiveShadow=true;scene.add(building);
+  const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
+  const minZ=Math.min(...pts.map(p=>p.z)),maxZ=Math.max(...pts.map(p=>p.z));
+  const buildingWidth=maxX-minX,buildingDepth=maxZ-minZ;
+  const cxBuilding=(minX+maxX)/2,czBuilding=(minZ+maxZ)/2;
   // Reconstrucción interpretativa de la fachada a partir de la foto Street View
   // y colocada sobre la huella OSM del edificio, sin inventar su parcela.
   if(isParish){
@@ -243,18 +309,17 @@ async function loadRealBuildings(){
    addSolid(cx,cz,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
    landmarks.push({name:'Parroquia San Juan Bautista',x:cx,z:cz,desc:'Parroquia de San Juan Bautista, junto a la Plaza Alejo Molina.'});
   }
-  const roofShape=new THREE.Shape();
-  pts.forEach((p,i)=>i?roofShape.lineTo(p.x,-p.z):roofShape.moveTo(p.x,-p.z));
-  roofShape.closePath();
+  const roofShape=new THREE.Shape();pts.forEach((p,i)=>i?roofShape.lineTo(p.x,-p.z):roofShape.moveTo(p.x,-p.z));roofShape.closePath();
   const roofGeo=new THREE.ShapeGeometry(roofShape);roofGeo.rotateX(-Math.PI/2);
-  const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:0x9b6b50,roughness:.96}));
+  let roofColor=roofPalette[hash%roofPalette.length];
+  const taggedRoof=String(tags['roof:colour']||tags['building:colour']||'').replace('#','').trim();
+  if(/^[0-9a-f]{6}$/i.test(taggedRoof))roofColor=parseInt(taggedRoof,16);
+  const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:roofColor,roughness:.96}));
   roof.position.y=height;roof.receiveShadow=true;scene.add(roof);
-  const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z);
-  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
-  if(maxX-minX<45&&maxZ-minZ<45)addSolid((minX+maxX)/2,(minZ+maxZ)/2,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
+  if(buildingWidth<45&&buildingDepth<45)addSolid(cxBuilding,czBuilding,Math.max(1,buildingWidth),Math.max(1,buildingDepth));
   buildingCount++;
  }
- console.info('Cartografía OSM cargada:',buildingCount,'edificios y',roadCount,'tramos de calles. © OpenStreetMap contributors');
+ console.info('Cartografía OSM cargada:',buildingCount,'edificios,',roadCount,'tramos de calles,',areaCount,'parcelas,',treeCount,'árboles y',waterCount,'cauces. © OpenStreetMap contributors');
 }
 loadRealBuildings();
 
