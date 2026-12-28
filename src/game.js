@@ -356,14 +356,14 @@ async function loadRealBuildings(){
   }
   if(!tags.building)continue;
   const buildingType=String(tags.building||'').toLowerCase();
+  const churchText=String(tags.name||tags['name:es']||'').toLowerCase();
+  const isParish=buildingType==='church'||tags.amenity==='place_of_worship'||churchText.includes('san juan bautista');
   if(useCatastro&&!isParish)continue;
   const shape=new THREE.Shape();pts.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
   const rawHeight=parseFloat(tags.height),levels=parseFloat(tags['building:levels']);
   const fallbackHeight=buildingType==='house'||buildingType==='detached'||buildingType==='semidetached_house'?3.4:buildingType==='church'?9:buildingType==='apartments'||buildingType==='commercial'||buildingType==='retail'?6.2:4.2;
   const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):fallbackHeight;
   const hash=String(element.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-  const churchText=String(tags.name||tags['name:es']||'').toLowerCase();
-  const isParish=buildingType==='church'||tags.amenity==='place_of_worship'||churchText.includes('san juan bautista');
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);
   const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92}));
   building.castShadow=true;building.receiveShadow=true;scene.add(building);
