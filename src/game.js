@@ -268,6 +268,100 @@ for(const x of [-105,-85,85,105]){roadsideTree(x,12,1.1);roadsideTree(x,42,.95)}
 for(let i=-3;i<=3;i++){box(.72,.025,4.5,mat(0xe4e0d1),i*1.5,.04,-10.7);box(.72,.025,4.5,mat(0xe4e0d1),i*1.5,.04,10.7)}
 for(let z=-80;z<80;z+=8){box(.13,.02,3.1,mat(0xe2dfcf),-1.1,.04,z);box(.13,.02,3.1,mat(0xe2dfcf),1.1,.04,z)}
 
+
+// ALQUERÍAS EXPANSION — huerta, caminos y vida cotidiana.
+// Decorative reconstruction: these extra locations enrich the playable world
+// without claiming survey-level accuracy for individual properties.
+const ruralStone=mat(0xb9ad91,.96), irrigation=mat(0x5d9ba0,.28), cropGreen=mat(0x557c3d,.98);
+const terracottaDark=mat(0x8c4c38,.94), metalGrey=mat(0x56605b,.72), canvasMat=mat(0xd8d0b8,.92);
+function ruralShed(x,z,w=13,d=9,h=4.2){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(w,h,d,mat(0xc9b58e),0,h/2,0,g);
+ box(w+.5,.35,d+.5,mats.roof,0,h+.16,0,g);
+ box(3.2,3.2,.18,terracottaDark,0,1.6,-d/2-.11,g);
+ box(3.45,.18,.3,mats.wood,0,3.25,-d/2-.2,g);
+ for(let k=-1;k<=1;k++)box(.1,3.1,.12,mats.gold,k*1.05,1.55,-d/2-.23,g);
+ box(1.1,1.5,.16,mats.glass,w*.31,2,-d/2-.12,g);
+ addSolid(x,z,w+1,d+1);return g;
+}
+ruralShed(-165,132,15,10,4.4);
+ruralShed(165,139,17,11,4.8);
+function acequia(x,z,length,rot=0){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,.03,z);g.rotation.y=rot;
+ box(.9,.22,length,ruralStone,0,.12,0,g);
+ box(.55,.07,length-.3,irrigation,0,.25,0,g);
+ for(const side of [-1,1])box(.13,.25,length,ruralStone,side*.39,.25,0,g);
+ return g;
+}
+acequia(-151,112,76,Math.PI/2);acequia(-75,145,72,Math.PI/2);
+acequia(78,133,78,Math.PI/2);acequia(151,90,68,0);
+function cropBed(x,z,w=8,d=12){
+ box(w,.12,d,mat(0x8d7955),x,.04,z);
+ for(let row=-1;row<=1;row++)for(let col=-2;col<=2;col++){
+  const plant=new THREE.Group();scene.add(plant);plant.position.set(x+col*w*.17,.12,z+row*d*.28);
+  cyl(.035,.05,.35,mats.green,0,.17,0,6,plant);
+  for(let n=0;n<3;n++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,7,6),cropGreen);leaf.scale.set(1.5,.35,.65);leaf.position.set((n-1)*.12,.28,(n%2?1:-1)*.1);leaf.rotation.z=(n-1)*.45;plant.add(leaf)}
+ }
+}
+cropBed(-178,104,10,14);cropBed(-160,91,9,12);cropBed(177,111,12,14);cropBed(157,151,10,12);
+function greenhouse(x,z,w=12,d=18){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const glass=new THREE.MeshStandardMaterial({color:0xb8d4c7,transparent:true,opacity:.32,roughness:.22,metalness:.08});
+ box(w,.18,d,mats.wood,0,.1,0,g);
+ for(const xx of [-w/2,w/2]){const rib=new THREE.Mesh(new THREE.CylinderGeometry(w/2,w/2,d,16,1,true,0,Math.PI),glass);rib.rotation.x=Math.PI/2;rib.position.set(0,w/2+.1,0);rib.scale.set(1,.72,1);rib.castShadow=false;g.add(rib);box(.1,w*.72,.12,metalGrey,xx*.92,w*.36,0,g)}
+ for(let z0=-d/2+2;z0<d/2;z0+=3)box(w-.5,.05,.05,metalGrey,0,.2,z0,g);
+}
+greenhouse(-178,145,12,20);greenhouse(178,88,14,22);
+function irrigationWheel(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ cyl(.09,.09,2.1,metalGrey,0,1.05,0,10,g);
+ const wheel=new THREE.Mesh(new THREE.TorusGeometry(1.05,.075,8,24),metalGrey);wheel.position.set(0,1.9,0);wheel.rotation.y=Math.PI/2;g.add(wheel);
+ for(let i=0;i<8;i++){const spoke=box(.06,1.95,.06,metalGrey,0,1.9,0,g);spoke.rotation.z=i*Math.PI/4}
+ box(1.6,.1,.1,mats.wood,0,.35,0,g);
+}
+irrigationWheel(-147,126);irrigationWheel(148,145);
+function roadsideBench(x,z,rot=0){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
+ for(let i=0;i<4;i++)box(2.2,.12,.16,mats.wood,0,.7,-.24+i*.16,g);
+ for(const sx of [-.85,.85]){box(.12,.65,.12,metalGrey,sx,.34,0,g);box(.12,.12,.12,metalGrey,sx,.72,-.16,g)}
+}
+roadsideBench(-122,-108,.2);roadsideBench(118,-108,-.2);roadsideBench(0,151,Math.PI/2);
+function roadMarker(x,z,textColor=0xd6c28f){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ cyl(.07,.1,2.3,metalGrey,0,1.15,0,8,g);
+ box(2.4,.62,.14,mats.wood,0,2.15,0,g);
+ box(2.15,.39,.04,mat(textColor),0,2.15,-.09,g);
+}
+roadMarker(-136,64);roadMarker(136,64);roadMarker(0,154);
+function orchardRow(x,z,count=9,spacing=5){
+ for(let i=0;i<count;i++)citrusTree(x+i*spacing,z+(i%2)*.7,.58+(i%3)*.035,true);
+}
+orchardRow(-190,177,15,5);orchardRow(112,177,15,5);
+orchardRow(-190,190,15,5);orchardRow(112,190,15,5);
+// Low field walls and gates make the transition from streets to farmland legible.
+for(const x of [-190,-105,105,190]){
+ box(42,.48,.35,ruralStone,x,.24,198);
+ for(let k=-19;k<=19;k+=3)box(.18,.8,.18,mats.wood,x+k,.4,197.7);
+ box(4,.12,.18,mats.gold,x,.9,197.7);
+}
+// Additional small public-space details.
+function bollard(x,z){cyl(.12,.16,.85,metalGrey,x,.42,z,10);cyl(.13,.13,.12,mats.gold,x,.88,z,10)}
+for(const [x,z] of [[-36,-4],[-34,-4],[-32,-4],[34,31],[36,31],[38,31]])bollard(x,z);
+function wallFountain(x,z){
+ box(3.2,2.6,.5,ruralStone,x,1.3,z);
+ box(2.3,.35,.6,mats.water,x,2.65,z-.1);
+ cyl(.15,.15,.65,mats.gold,x,2.95,z-.3,12);
+}
+wallFountain(45,48);
+const ruralLandmarks=[
+ {name:'Caminos de la huerta',x:-158,z:119,desc:'Los caminos rurales conectan los campos de cultivo, las acequias y las parcelas de cítricos.'},
+ {name:'Almacén agrícola',x:-165,z:132,desc:'Un pequeño almacén de aperos y herramientas para las tareas de la huerta.'},
+ {name:'Invernaderos',x:178,z:88,desc:'Una zona de cultivo protegido entre caminos y parcelas agrícolas.'},
+ {name:'Acequia',x:78,z:133,desc:'El agua de riego recorre las acequias que ayudan a mantener los cultivos de la huerta.'}
+];
+for(const l of ruralLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
+landmarks.push(...ruralLandmarks);
+
 // Player character
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,5,10),mats.player);torso.position.y=1.1;torso.castShadow=true;player.add(torso);
