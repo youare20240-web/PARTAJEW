@@ -303,6 +303,9 @@ async function loadRealBuildings(){
  const catastroFootprints=await catastroPromise;
  const useCatastro=catastroFootprints.length>0;
  const osmRoadIndex=data.elements.filter(el=>el.tags?.highway&&Array.isArray(el.geometry)).map(el=>el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320})));
+ const osmPoiIndex=data.elements.filter(el=>el.type==='node'&&(el.tags?.shop||el.tags?.amenity||el.tags?.office)).map(el=>({
+  x:(el.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(el.lat-osmOrigin.lat)*111320,tags:el.tags
+ }));
  const osmBuildingIndex=data.elements.filter(el=>el.tags?.building&&Array.isArray(el.geometry)).map(el=>{
   const points=el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320}));
   const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
@@ -312,7 +315,13 @@ async function loadRealBuildings(){
   const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
   let best=null,bestDist=Infinity;
   for(const entry of osmBuildingIndex){const d=Math.hypot(center.x-entry.center.x,center.z-entry.center.z);if(d<bestDist){bestDist=d;best=entry}}
-  return bestDist<7?(best?.tags||{}):{};
+  const tags=bestDist<7?{...(best?.tags||{})}:{};
+  let poi=null,poiDist=Infinity;
+  for(const feature of osmPoiIndex){const d=Math.hypot(center.x-feature.x,center.z-feature.z);if(d<poiDist){poiDist=d;poi=feature}}
+  if(poi&&poiDist<10){
+   for(const key of ['name','name:es','shop','amenity','office','brand'])if(poi.tags[key]&&!tags[key])tags[key]=poi.tags[key];
+  }
+  return tags;
  }
  function addBuildingFacade(points,height,tags={},seed=0){
   const type=String(tags.building||'').toLowerCase();
@@ -632,7 +641,7 @@ async function loadRealBuildings(){
   const wallMaterial=clonePbrMaterial(pbr.plaster);wallMaterial.color.setHex(0xe5decf);
   const building=new THREE.Mesh(geometry,wallMaterial);
   building.castShadow=true;building.receiveShadow=true;scene.add(building);
-  if(!isParish)addBuildingFacade(pts,height,tags,hash);
+  if(!isParish)addBuildingFacade(pts,height,{...nearbyBuildingTags(pts),...tags},hash);
   const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
   const minZ=Math.min(...pts.map(p=>p.z)),maxZ=Math.max(...pts.map(p=>p.z));
   const buildingWidth=maxX-minX,buildingDepth=maxZ-minZ;
