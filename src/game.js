@@ -72,18 +72,8 @@ for(let i=0;i<9;i++){
  scene.add(ripple);riverRipples.push(ripple);
 }
 for(let i=0;i<36;i++){const x=-160+i*9;const reed=cyl(.035,.05,1.1,mats.green,x,.45,-116+(i%3)*1.5,6);reed.rotation.z=(i%2?.2:-.2)}
-// Main roads and village streets
-plane(220,16,mats.asphalt,0,.005,0);
-plane(16,190,mats.asphalt,0,.008,0);
-plane(140,9,mats.asphalt,-65,.008,42);
-plane(9,150,mats.asphalt,72,.008,-10);
-for(let x=-100;x<105;x+=10)box(3.2,.018,.18,mat(0xd7d1b9),x,.025,0);
-for(let z=-85;z<85;z+=10)box(.18,.018,3.2,mat(0xd7d1b9),0,.025,z);
-// Sidewalks run along the edges of the asphalt instead of covering the road.
-box(220,.16,2.2,mats.sidewalk,0,.08,-9.1);box(220,.16,2.2,mats.sidewalk,0,.08,9.1);
-box(2.2,.16,190,mats.sidewalk,-9.1,.08,0);box(2.2,.16,190,mats.sidewalk,9.1,.08,0);
-box(140,.16,1.8,mats.sidewalk,-65,.08,47.4);box(140,.16,1.8,mats.sidewalk,-65,.08,36.6);
-box(1.8,.16,150,mats.sidewalk,67,.08,-10);box(1.8,.16,150,mats.sidewalk,77,.08,-10);
+// Las calles del casco urbano se dibujan desde sus trazados OSM reales.
+// Se evita la cuadrícula artificial para respetar curvas, cruces y manzanas.
 
 // Plaza Alejo Molina: central public square
 plane(72,58,new THREE.MeshStandardMaterial({color:0xc4b89d,roughness:1}),0,.015,8);
@@ -152,7 +142,7 @@ async function loadRealBuildings(){
   if(Math.abs(cx)>190||Math.abs(cz)>190)continue;
   if(way.tags?.highway){
    const kind=way.tags.highway;
-   const widths={primary:7,secondary:6,tertiary:5.2,unclassified:4.5,residential:4.2,service:3.2,living_street:3.5,track:2.8,footway:1.35,path:1.2,cycleway:1.8};
+   const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8};
    const width=widths[kind]||3.2,vertices=[],indices=[];
    for(let i=0;i<pts.length-1;i++){
     const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
@@ -165,8 +155,26 @@ async function loadRealBuildings(){
     const roadGeo=new THREE.BufferGeometry();
     roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
-    const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:kind==='footway'||kind==='path'?0xb9b5a8:0x55585a,roughness:.96,side:THREE.DoubleSide}));
-    road.receiveShadow=true;scene.add(road);roadCount++;
+    const isPath=kind==='footway'||kind==='path';
+    const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:isPath?0xb9b5a8:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464),roughness:.94,side:THREE.DoubleSide}));
+    road.receiveShadow=true;scene.add(road);
+    // Líneas discontinuas discretas solo en carreteras principales.
+    if(kind==='primary'||kind==='secondary'){
+     const dashMat=new THREE.MeshBasicMaterial({color:0xe9e5d7});
+     for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+      if(len<5)continue;
+      const ux=dx/len,uz=dz/len;
+      for(let d=2;d<len-2;d+=11){
+       const dashLen=Math.min(3.2,len-d-1);
+       const dash= new THREE.Mesh(new THREE.PlaneGeometry(.13,dashLen),dashMat);
+       dash.rotation.x=-Math.PI/2;dash.rotation.z=-Math.atan2(ux,uz);
+       dash.position.set(a.x+ux*(d+dashLen/2),.052,a.z+uz*(d+dashLen/2));
+       scene.add(dash);
+      }
+     }
+    }
+    roadCount++;
    }
    continue;
   }
@@ -199,10 +207,7 @@ loadRealBuildings();
 
 // Expanded playable village: residential streets and outer neighbourhood sectors.
 // These are game-design sectors, not official administrative barrio names.
-function districtRoadX(x){plane(11,205,mats.asphalt,x,.012,4);box(1.7,.16,205,mats.sidewalk,x-6.3,.08,4);box(1.7,.16,205,mats.sidewalk,x+6.3,.08,4);for(let z=-92;z<100;z+=12)box(.16,.02,3.8,mat(0xd8d4c6),x,.04,z)}
-function districtRoadZ(z){plane(285,11,mats.asphalt,0,.012,z);box(285,.16,1.6,mats.sidewalk,0,.08,z-6.3);box(285,.16,1.6,mats.sidewalk,0,.08,z+6.3);for(let x=-135;x<140;x+=12)box(3.8,.02,.16,mat(0xd8d4c6),x,.04,z)}
-for(const x of [-118,118])districtRoadX(x);
-for(const z of [-82,88])districtRoadZ(z);
+// No se añaden avenidas rectas inventadas fuera de los trazados cartografiados.
 // No se colocan viviendas inventadas en los bordes del pueblo.
 // Small public sports court on the edge of the residential area.
 const court=new THREE.Group();scene.add(court);court.position.set(132,0,4);
