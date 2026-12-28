@@ -7,8 +7,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const root = document.getElementById('game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb7ad);
-scene.fog = new THREE.Fog(0x9bb7ad, 120, 650);
-const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 600);
+scene.fog = new THREE.Fog(0x9bb7ad, 180, 1300);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 1800);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 renderer.setSize(innerWidth, innerHeight);
@@ -52,11 +52,11 @@ function cyl(rt,rb,h,m,x,y,z,segments=12,parent=scene){const o=new THREE.Mesh(ne
 function plane(w,d,m,x,y,z){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
 function roofHouse(x,z,w,d,h,color=0xa85d43){const m=mat(color,.9);const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,1.7,4),m);roof.scale.set(1,.7,d/w);roof.position.set(x,h+.85,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof)}
 const solids=[];
-function addSolid(x,z,w,d){solids.push({x,z,hw:w/2,hd:d/2})}
-function blocked(x,z,r=.48){const obstacles=driving?solids.slice(0,-1):solids;return obstacles.some(s=>Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r)}
+function addSolid(x,z,w,d,kind='building'){solids.push({x,z,hw:w/2,hd:d/2,kind})}
+function blocked(x,z,r=.48){return solids.some(s=>!(driving&&s.kind==='car')&&Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r)}
 
 // Ground and the huerta beyond the village
-plane(1500,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
+plane(1900,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
 // Las calles del casco urbano se dibujan desde sus trazados OSM reales.
 // Se evita la cuadrícula artificial para respetar curvas, cruces y manzanas.
 
@@ -99,7 +99,7 @@ function drawMap(){
  }
  // Road names follow the mapped street geometry, like the labels in the reference image.
  for(const road of mapModel.roads){
-  if(road.kind==='water'||!road.name||['footway','path','service'].includes(road.kind)||road.points.length<3)continue;
+  if(road.kind==='water'||!road.name||['footway','path','service'].includes(road.kind)||road.points.length<2)continue;
   const p=road.points[Math.floor(road.points.length/2)],a=road.points[0],b=road.points[road.points.length-1];
   const q=xy(p.x,p.z),qa=xy(a.x,a.z),qb=xy(b.x,b.z);
   let angle=Math.atan2(qb.y-qa.y,qb.x-qa.x);
@@ -256,7 +256,7 @@ async function loadRealBuildings(){
   ring.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));
   shape.closePath();
   const paletteByKind={
-   orchard:[0x82905a,0x89965e],forest:[0x506f49,0x5c7a4e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
+   orchard:[0x82905a,0x89965e],vineyard:[0x84945e,0x8d995f],allotments:[0x879967,0x91a16e],forest:[0x506f49,0x5c7a4e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
    grass:[0x78915c,0x819961],residential:[0xa69b83,0xada18d],industrial:[0x8a8980,0x939187],
    commercial:[0xa69b8a,0xaaa08f],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
   };
@@ -266,7 +266,7 @@ async function loadRealBuildings(){
   const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
   mapModel.areas.push({points:ring,kind,color:colors[Math.abs(seed)%colors.length]});
   areaCount++;
-  if(kind==='orchard'){
+  if(kind==='orchard'||kind==='vineyard'){
    const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
    const rowMat=new THREE.LineBasicMaterial({color:0x68784b,transparent:true,opacity:.32});
    for(let z=minZ+3;z<maxZ-2;z+=7){
@@ -362,7 +362,7 @@ async function loadRealBuildings(){
   }
   const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':tags.natural==='wood'?'forest':(tags.waterway==='riverbank'?'water':null));
   if(landKind&&!tags.building){
-   const mappedKind=landKind==='orchard'?'orchard':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='forest'?'forest':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
+   const mappedKind=landKind==='orchard'?'orchard':landKind==='vineyard'?'vineyard':landKind==='allotments'?'allotments':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='forest'?'forest':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
    for(const ring of localRings)addMappedArea(ring,mappedKind,Number(element.id)||0);
    continue;
   }
@@ -387,7 +387,7 @@ async function loadRealBuildings(){
   // y colocada sobre la huella OSM del edificio, sin inventar su parcela.
   if(isParish){
    building.material=mat(0xe9dfc8,.9);
-   /* Usa el centro de huella calculado para este edificio. */
+   const cx=cxBuilding,cz=czBuilding;
    const width=Math.max(9,Math.min(24,maxX-minX));
    const facadeHeight=Math.max(7,Math.min(12,height+2));
    // La portada mira hacia el lado de la plaza (sur en esta vista local).
@@ -481,7 +481,7 @@ const car=new THREE.Group();scene.add(car);car.position.set(16,0,13);
 box(2.05,.72,4,mat(0x9b563f,.55),0,.78,0,car);box(1.7,.7,1.9,mat(0xd9d3c3,.35),0,1.45,-.12,car);
 box(1.72,.5,.08,mats.glass,0,1.5,-1.1,car);box(1.72,.5,.08,mats.glass,0,1.5,.85,car);
 const wheels=[];for(const x of [-1.05,1.05])for(const z of [-1.25,1.25]){const w=cyl(.38,.38,.2,mats.pants,x,.42,z,16,car);w.rotation.z=Math.PI/2;wheels.push(w)}
-addSolid(16,13,3,5);
+addSolid(16,13,3,5,'car');
 
 // Dynamic weather: a lightweight local rain system that follows the player.
 let weather='clear';
@@ -503,7 +503,7 @@ function setWeather(){
  rain.position.set(player.position.x,0,player.position.z);
  scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));
  scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));
- scene.fog.near=rainy?35:75;scene.fog.far=rainy?420:650;
+ scene.fog.near=rainy?35:75;scene.fog.far=rainy?900:1300;
  sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);
  hemi.intensity=night?.55:(rainy?1.05:1.7);
  streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);
@@ -543,7 +543,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPointer
 addEventListener('pointerup',()=>dragging=false);
 addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointer)*.004;lastPointer=e.clientX}});
 function setNight(){clockHour=clockHour<18?21:9;applyTime()}
-function applyTime(){saveGame();const night=clockHour>=19||clockHour<6,rainy=weather==='rain';scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));scene.fog.near=rainy?35:75;scene.fog.far=rainy?145:235;sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);hemi.intensity=night?.55:(rainy?1.05:1.7);streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);mats.asphalt.roughness=rainy?.34:.96;document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
+function applyTime(){saveGame();const night=clockHour>=19||clockHour<6,rainy=weather==='rain';scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));scene.fog.near=rainy?35:75;scene.fog.far=rainy?900:1300;sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);hemi.intensity=night?.55:(rainy?1.05:1.7);streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);mats.asphalt.roughness=rainy?.34:.96;document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
 document.getElementById('timeBtn').onclick=setNight;
 document.getElementById('mapBtn').onclick=()=>{document.getElementById('mapPanel').classList.remove('hidden');drawMap()};
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
@@ -583,7 +583,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
    car.rotation.y-=carSteer*dt*Math.min(Math.abs(carSpeed)*.075,.85)*Math.sign(carSpeed||1);
    const nx=car.position.x+Math.sin(car.rotation.y)*carSpeed*dt;
    const nz=car.position.z-Math.cos(car.rotation.y)*carSpeed*dt;
-   const cx=THREE.MathUtils.clamp(nx,-190,190),cz=THREE.MathUtils.clamp(nz,-190,175);
+   const cx=THREE.MathUtils.clamp(nx,-840,840),cz=THREE.MathUtils.clamp(nz,-640,640);
    if(!blocked(cx,car.position.z,.9))car.position.x=cx;else carSpeed*=-.2;
    if(!blocked(car.position.x,cz,.9))car.position.z=cz;else carSpeed*=-.2;
    if(Math.abs(carSpeed)>.2)saveGame();
