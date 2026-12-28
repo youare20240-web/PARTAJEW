@@ -258,7 +258,8 @@ makeTrafficCar(-35,-8,0x687b5b,1,5.2);
 const keys={};const touch={forward:false,back:false,left:false,right:false};
 let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
 let driving=false,carSpeed=0,carSteer=0;
-function saveGame(){try{localStorage.setItem('alquerias-save-v1',JSON.stringify({money,reputation,missionStep,clockHour,player:{x:player.position.x,z:player.position.z},car:{x:car.position.x,z:car.position.z,rotation:car.rotation.y}}));}catch(e){}}
+let lastSaveAt=0;
+function saveGame(force=false){if(!force&&Date.now()-lastSaveAt<1000)return;lastSaveAt=Date.now();try{localStorage.setItem('alquerias-save-v1',JSON.stringify({money,reputation,missionStep,clockHour,player:{x:player.position.x,z:player.position.z},car:{x:car.position.x,z:car.position.z,rotation:car.rotation.y}}));}catch(e){}}
 function loadGame(){try{const data=JSON.parse(localStorage.getItem('alquerias-save-v1')||'null');if(!data)return;money=Number.isFinite(data.money)?data.money:money;reputation=Number.isFinite(data.reputation)?data.reputation:reputation;missionStep=THREE.MathUtils.clamp(Number(data.missionStep)||0,0,3);clockHour=Number.isFinite(data.clockHour)?data.clockHour:clockHour;if(data.player){player.position.x=THREE.MathUtils.clamp(Number(data.player.x)||0,-190,190);player.position.z=THREE.MathUtils.clamp(Number(data.player.z)||0,-190,175)}if(data.car){car.position.x=THREE.MathUtils.clamp(Number(data.car.x)||16,-190,190);car.position.z=THREE.MathUtils.clamp(Number(data.car.z)||13,-190,175);car.rotation.y=Number(data.car.rotation)||0}}catch(e){}}
 loadGame();
 const prompt=document.getElementById('prompt'),toast=document.getElementById('toast');
@@ -327,5 +328,5 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  renderer.render(scene,camera);
 }
 camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
-addEventListener('beforeunload',saveGame);
+addEventListener('beforeunload',()=>saveGame(true));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
