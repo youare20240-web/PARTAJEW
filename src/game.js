@@ -279,7 +279,7 @@ function loadGame(){try{const data=JSON.parse(localStorage.getItem('alquerias-sa
 loadGame();
 const prompt=document.getElementById('prompt'),toast=document.getElementById('toast');
 function say(text){toast.textContent=text;toast.classList.remove('hidden');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.add('hidden'),3200)}
-function updateMission(){saveGame();const title=document.getElementById('missionTitle'),desc=document.getElementById('missionText'),bar=document.getElementById('progressBar');if(missionStep===0){title.textContent='Descubre Alquerías';desc.textContent='Pasea hasta la Plaza Alejo Molina y conoce el centro del pueblo.';bar.style.width='0%'}else if(missionStep===1){title.textContent='Visita San Juan Bautista';desc.textContent='Acércate a la iglesia parroquial y descubre su historia.';bar.style.width='35%'}else if(missionStep===2){title.textContent='Un paseo por la huerta';desc.textContent='Sigue el camino hasta los campos de cítricos.';bar.style.width='70%'}else{title.textContent='Primer día completado';desc.textContent='Ya conoces algunos rincones de Alquerías. Sigue explorando.';bar.style.width='100%'}}
+function updateMission(){saveGame();const title=document.getElementById('missionTitle'),desc=document.getElementById('missionText'),bar=document.getElementById('progressBar');title.textContent='Explora Alquerías';desc.textContent='Recorre las calles y edificios disponibles en la cartografía.';bar.style.width='0%';}
 function setStats(){document.getElementById('money').textContent=money;document.getElementById('rep').textContent=reputation;saveGame()}
 function nearestLandmark(){let best=null,dist=Infinity;for(const l of landmarks){const d=Math.hypot(player.position.x-l.x,player.position.z-l.z);if(d<dist){dist=d;best=l}}return dist<5?best:null}
 function interact(){
@@ -356,20 +356,6 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   }
  }
  if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
- traffic.forEach(t=>{t.g.position.x+=t.dir*t.speed*dt;if(t.g.position.x>112)t.g.position.x=-112;if(t.g.position.x< -112)t.g.position.x=112;t.rolling.forEach(w=>w.rotation.x+=t.speed*dt*2.1)});
- walkers.forEach(w=>{
-  w.phase+=dt*w.speed;
-  w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;
-  w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;
-  w.g.rotation.y=Math.sin(w.phase*.55)*.6;
-  const stride=Math.sin(w.phase*2.2);
-  w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35);
-  w.arms.forEach((arm,i)=>arm.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.28);
-  w.body.position.y=.9+Math.abs(stride)*.035;
-  w.head.position.y=1.55+Math.abs(stride)*.045;
- });
- landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
- fountainWater.position.y=.68+Math.sin(now*.002)*.025;
  renderer.render(scene,camera);
 }
 camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
