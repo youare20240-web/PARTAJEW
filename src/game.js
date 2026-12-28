@@ -451,6 +451,84 @@ const civicLandmarks=[
 for(const l of civicLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
 landmarks.push(...civicLandmarks);
 
+
+// PATRIMONIO REAL DE ALQUERÍAS
+// Modelos interpretativos de lugares documentados de la pedanía.
+// La colocación es orientativa dentro del mapa de juego, no un levantamiento catastral.
+function heritageManor(x,z,opts={}){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const width=opts.width||16, depth=opts.depth||12, height=opts.height||7;
+ const wall=mat(opts.wall||0xd8c6a7,.94), trim=mat(opts.trim||0xf0e4cf,.9);
+ box(width,height,depth,wall,0,height/2,0,g);
+ box(width+.5,.28,depth+.5,mats.roof,0,height+.14,0,g);
+ // Cornice, entrance, wooden door and framed windows.
+ box(width+.35,.22,.28,trim,0,height-.35,-depth/2-.13,g);
+ box(2.1,3.2,.22,mats.wood,0,1.6,-depth/2-.15,g);
+ box(2.35,.18,.35,mats.stone,0,3.25,-depth/2-.2,g);
+ for(const side of [-1,1]){
+  const wx=side*width*.27;
+  box(1.45,1.8,.14,mats.glass,wx,height*.62,-depth/2-.14,g);
+  for(const dx of [-.82,.82])box(.13,2,.12,mats.wood,wx+dx,height*.62,-depth/2-.22,g);
+  box(1.7,.14,.16,mats.wood,wx,height*.62+1,-depth/2-.22,g);
+  box(1.7,.14,.16,mats.wood,wx,height*.62-1,-depth/2-.22,g);
+  box(1.65,.12,.4,mats.stone,wx,height*.62-1.08,-depth/2-.25,g);
+ }
+ if(opts.tower){
+  const tx=width*.32;
+  box(5.2,height+4,5.2,wall,tx,(height+4)/2,depth*.18,g);
+  box(5.5,.3,5.5,mats.roof,tx,height+4.15,depth*.18,g);
+  for(const yy of [height*.55,height+2.2]){
+   box(1.1,1.6,.15,mats.glass,tx,yy,depth*.18-2.66,g);
+  }
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(3.9,3.2,4),mats.roof);
+  cap.position.set(tx,height+6,depth*.18);cap.castShadow=true;g.add(cap);
+ }
+ if(opts.patio){
+  box(width+5,.18,2.4,mats.stone,0,.09,depth/2+2,g);
+  for(const xx of [-width*.35,width*.35]){cyl(.18,.18,2.8,trim,xx,1.4,depth/2+2,g)}
+ }
+ addSolid(x,z,width+8,depth+8);
+ return g;
+}
+function heritageMarker(name,x,z,desc){
+ const marker=new THREE.Mesh(new THREE.TorusGeometry(1.2,.1,8,24),new THREE.MeshBasicMaterial({color:0xe9c77e}));
+ marker.rotation.x=Math.PI/2;marker.position.set(x,.22,z);scene.add(marker);
+ landmarks.push({name,x,z,desc,marker});
+}
+// Casa Torre Miralles — casa histórica con volumen de torre.
+heritageManor(54,58,{width:17,depth:13,height:7.5,wall:0xd9c7a8,tower:true,patio:true});
+heritageMarker('Casa Torre Miralles',54,58,'Casa Torre Miralles es uno de los inmuebles históricos destacados de Alquerías. Su modelo recrea el carácter de una casa tradicional con torre.');
+// Casa Grande — gran vivienda tradicional de la pedanía.
+heritageManor(-78,124,{width:21,depth:15,height:8,wall:0xe0d2b9,patio:true});
+heritageMarker('Casa Grande',-78,124,'Casa Grande forma parte del patrimonio histórico señalado entre los lugares de interés de Alquerías.');
+// Casa Almodóvar — vivienda histórica con fachada y patio.
+heritageManor(78,116,{width:18,depth:14,height:7.5,wall:0xd8c2a2,patio:true});
+heritageMarker('Casa Almodóvar',78,116,'Casa Almodóvar es otro de los edificios históricos reconocidos en Alquerías.');
+// Ermita de la Virgen de la Oliva — pequeña ermita huertana azul y blanca.
+{
+ const g=new THREE.Group();scene.add(g);g.position.set(151,168,0);
+ const blue=mat(0x668da0,.9),white=mat(0xf0eee2,.9);
+ box(13,6.2,10,blue,0,3.1,0,g);
+ box(13.4,.3,10.4,mats.roof,0,6.25,0,g);
+ box(7,2.3,.22,white,0,7.35,-5.05,g);
+ const ped=new THREE.Mesh(new THREE.ConeGeometry(4.5,2.1,3),white);
+ ped.rotation.y=Math.PI/2;ped.position.set(0,7.9,-5.1);g.add(ped);
+ box(2,3.5,.2,mat(0x79583b),0,1.75,-5.12,g);
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(1.2,.12,8,20,Math.PI),white);
+ arch.position.set(0,3.8,-5.22);arch.rotation.z=Math.PI;g.add(arch);
+ cyl(.55,.55,.12,white,0,5.2,-5.18,20,g);
+ box(2.4,.2,.3,white,0,6.5,-5.18,g);
+ for(const xx of [-4.3,4.3])box(.16,5.4,.18,white,xx,2.7,-5.16,g);
+ addSolid(151,168,19,17);
+}
+heritageMarker('Ermita de la Virgen de la Oliva',151,168,'La ermita de la Virgen de la Oliva está ligada a la huerta de Alquerías y a la tradicional romería de La Candelaria.');
+// El paseo del Segura recibe vegetación de ribera y pequeñas zonas de descanso.
+for(let i=0;i<18;i++){
+ const x=-138+i*16;
+ roadsideTree(x,-107,.68+(i%3)*.08);
+}
+for(const [x,z] of [[-90,-108],[-30,-108],[35,-108],[95,-108]])roadsideBench(x,z,.1);
+
 // Player character
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,5,10),mats.player);torso.position.y=1.1;torso.castShadow=true;player.add(torso);
