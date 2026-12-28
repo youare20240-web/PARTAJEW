@@ -141,7 +141,7 @@ async function loadPnoaOrthophoto(){
  }
  const results=await Promise.all(tasks);
  const loaded=results.filter(Boolean).length;
- if(loaded<Math.ceil(tasks.length*.55)){console.warn('Ortofoto PNOA no disponible; se conserva el terreno cartográfico.');return}
+ if(loaded<Math.ceil(tasks.length*.8)){console.warn('Ortofoto PNOA no disponible; se conserva el terreno cartográfico.');return}
  orthophotoCanvas=canvas;
  orthophotoLoaded=true;
  const texture=new THREE.CanvasTexture(canvas);
