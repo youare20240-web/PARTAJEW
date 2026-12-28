@@ -315,6 +315,37 @@ makeTrafficCar(-92,-4,0x557c86,1,7.2);
 makeTrafficCar(78,4,0xc17a42,-1,6.1);
 makeTrafficCar(-35,-8,0x687b5b,1,5.2);
 
+// Dynamic weather: a lightweight local rain system that follows the player.
+let weather='clear';
+const rainCount=1250;
+const rainPositions=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){
+ rainPositions[i*3]=(Math.random()-.5)*95;
+ rainPositions[i*3+1]=Math.random()*34;
+ rainPositions[i*3+2]=(Math.random()-.5)*95;
+}
+const rainGeometry=new THREE.BufferGeometry();
+rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rainMaterial=new THREE.PointsMaterial({color:0xc9dce5,size:.105,transparent:true,opacity:.72,depthWrite:false});
+const rain=new THREE.Points(rainGeometry,rainMaterial);rain.visible=false;scene.add(rain);
+function setWeather(){
+ weather=weather==='clear'?'rain':'clear';
+ const rainy=weather==='rain',night=clockHour>=19||clockHour<6;
+ rain.visible=rainy;
+ rain.position.set(player.position.x,0,player.position.z);
+ scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));
+ scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));
+ scene.fog.near=rainy?35:75;scene.fog.far=rainy?145:235;
+ sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);
+ hemi.intensity=night?.55:(rainy?1.05:1.7);
+ streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);
+ mats.asphalt.roughness=rainy?.34:.96;
+ document.getElementById('weatherBtn').textContent=rainy?'☀':'☂';
+ document.getElementById('weatherBtn').title=rainy?'Volver al tiempo despejado':'Activar lluvia';
+ say(rainy?'Ha empezado a llover en Alquerías.':'La lluvia ha parado. Vuelve a salir el sol.');
+}
+document.getElementById('weatherBtn').addEventListener('click',setWeather);
+
 // Game state, missions and interactions
 const keys={};const touch={forward:false,back:false,left:false,right:false};
 let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
@@ -344,7 +375,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPointer
 addEventListener('pointerup',()=>dragging=false);
 addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointer)*.004;lastPointer=e.clientX}});
 function setNight(){clockHour=clockHour<18?21:9;applyTime()}
-function applyTime(){saveGame();const night=clockHour>=19||clockHour<6;scene.background.setHex(night?0x18283a:0x9bb7ad);scene.fog.color.setHex(night?0x263646:0x9bb7ad);sun.intensity=night?.28:2.7;hemi.intensity=night?.55:1.7;streetLights.forEach(light=>light.intensity=night?2.2:0);document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
+function applyTime(){saveGame();const night=clockHour>=19||clockHour<6,rainy=weather==='rain';scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));scene.fog.near=rainy?35:75;scene.fog.far=rainy?145:235;sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);hemi.intensity=night?.55:(rainy?1.05:1.7);streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);mats.asphalt.roughness=rainy?.34:.96;document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
 document.getElementById('timeBtn').onclick=setNight;
 document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel').classList.remove('hidden');
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
@@ -401,6 +432,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
+ if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
  traffic.forEach(t=>{t.g.position.x+=t.dir*t.speed*dt;if(t.g.position.x>112)t.g.position.x=-112;if(t.g.position.x< -112)t.g.position.x=112;t.rolling.forEach(w=>w.rotation.x+=t.speed*dt*2.1)});
  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;w.g.rotation.y=Math.sin(w.phase*.55)*.6;w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35)});
  landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
