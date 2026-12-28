@@ -235,6 +235,25 @@ box(1.72,.5,.08,mats.glass,0,1.5,-1.1,car);box(1.72,.5,.08,mats.glass,0,1.5,.85,
 const wheels=[];for(const x of [-1.05,1.05])for(const z of [-1.25,1.25]){const w=cyl(.38,.38,.2,mats.pants,x,.42,z,16,car);w.rotation.z=Math.PI/2;wheels.push(w)}
 addSolid(16,13,3,5);
 
+// Light local traffic on the main village avenue.
+const traffic=[];
+function makeTrafficCar(x,z,color,dir,speed){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=dir>0?-Math.PI/2:Math.PI/2;
+ const paint=mat(color,.42), glass=mat(0x9ab8bd,.22);
+ box(1.9,.68,3.8,paint,0,.72,0,g);
+ box(1.58,.62,1.85,glass,0,1.34,-.08,g);
+ box(1.62,.12,.08,mat(0xffe6a1,.25),0,.82,-1.94,g);
+ box(1.62,.12,.08,mat(0xb72d27,.3),0,.82,1.94,g);
+ const rolling=[];
+ for(const a of [-1,1])for(const b of [-1.18,1.18]){
+  const wheel=cyl(.32,.32,.18,mats.pants,a*.98,.36,b,14,g);wheel.rotation.z=Math.PI/2;rolling.push(wheel);
+ }
+ traffic.push({g,dir,speed,rolling,originZ:z});
+}
+makeTrafficCar(-92,-4,0x557c86,1,7.2);
+makeTrafficCar(78,4,0xc17a42,-1,6.1);
+makeTrafficCar(-35,-8,0x687b5b,1,5.2);
+
 // Game state, missions and interactions
 const keys={};const touch={forward:false,back:false,left:false,right:false};
 let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
@@ -297,6 +316,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
+ traffic.forEach(t=>{t.g.position.x+=t.dir*t.speed*dt;if(t.g.position.x>112)t.g.position.x=-112;if(t.g.position.x< -112)t.g.position.x=112;t.rolling.forEach(w=>w.rotation.x+=t.speed*dt*2.1)});
  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;w.g.rotation.y=Math.sin(w.phase*.55)*.6;w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35)});
  landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
  fountainWater.position.y=.68+Math.sin(now*.002)*.025;
