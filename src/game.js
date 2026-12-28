@@ -7,7 +7,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const root = document.getElementById('game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb7ad);
-scene.fog = new THREE.Fog(0x9bb7ad, 75, 235);
+scene.fog = new THREE.Fog(0x9bb7ad, 120, 650);
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 600);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
@@ -56,8 +56,7 @@ function addSolid(x,z,w,d){solids.push({x,z,hw:w/2,hd:d/2})}
 function blocked(x,z,r=.48){const obstacles=driving?solids.slice(0,-1):solids;return obstacles.some(s=>Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r)}
 
 // Ground and the huerta beyond the village
-plane(520,520,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
-for(let i=-5;i<=5;i++){plane(520,1.2,mat(0x718457),0,-.12,i*37)}
+plane(1500,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
 // Las calles del casco urbano se dibujan desde sus trazados OSM reales.
 // Se evita la cuadrícula artificial para respetar curvas, cruces y manzanas.
 
@@ -68,7 +67,7 @@ for(let i=-5;i<=5;i++){plane(520,1.2,mat(0x718457),0,-.12,i*37)}
 // parcelas ficticias. Si el servicio no responde, el juego sigue funcionando.
 const osmOrigin={lat:38.0146,lon:-1.0366};
 async function loadRealBuildings(){
- const south=38.01285,west=-1.03875,north=38.01635,east=-1.03445;
+ const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
  const q='[out:json][timeout:25];(way["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
  let data=null;
@@ -93,7 +92,7 @@ async function loadRealBuildings(){
    z:-(p.lat-osmOrigin.lat)*111320
   }));
   const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;
-  if(Math.abs(cx)>190||Math.abs(cz)>190)continue;
+  if(Math.abs(cx)>850||Math.abs(cz)>650)continue;
   if(way.tags?.highway){
    const kind=way.tags.highway;
    const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8};
@@ -298,7 +297,7 @@ function setWeather(){
  rain.position.set(player.position.x,0,player.position.z);
  scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));
  scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));
- scene.fog.near=rainy?35:75;scene.fog.far=rainy?145:235;
+ scene.fog.near=rainy?35:75;scene.fog.far=rainy?420:650;
  sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);
  hemi.intensity=night?.55:(rainy?1.05:1.7);
  streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);
