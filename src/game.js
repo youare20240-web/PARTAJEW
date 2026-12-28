@@ -67,17 +67,20 @@ plane(1900,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-
 // parcelas ficticias. Si el servicio no responde, el juego sigue funcionando.
 const osmOrigin={lat:38.01458,lon:-1.03661};
 const mapModel={roads:[],buildings:[],areas:[],places:[]};
+const MAP_EXTENT={minX:-862.81,maxX:823.39,minZ:-599.77,maxZ:604.67};
+const PNOA_TILES={zoom:17,minCol:65155,maxCol:65161,minRow:50549,maxRow:50553};
+let orthophotoCanvas=null,orthophotoLoaded=false;
 function drawMap(){
  const canvas=document.getElementById('mapCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
- const W=canvas.width,H=canvas.height,minX=-850,maxX=850,minZ=-650,maxZ=650;
+ const W=canvas.width,H=canvas.height,{minX,maxX,minZ,maxZ}=MAP_EXTENT;
  const xy=(x,z)=>({x:(x-minX)/(maxX-minX)*W,y:(z-minZ)/(maxZ-minZ)*H});
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#b8b995';ctx.fillRect(0,0,W,H);
+ ctx.clearRect(0,0,W,H);if(orthophotoCanvas){ctx.drawImage(orthophotoCanvas,0,0,W,H)}else{ctx.fillStyle='#b8b995';ctx.fillRect(0,0,W,H)}
  const areaColors={orchard:'#81915b',forest:'#5d794e',farmland:'#b2a477',meadow:'#9eaa79',grass:'#879b68',residential:'#c6bca8',industrial:'#aaa99c',commercial:'#c0b49d',park:'#71905d',water:'#5a9aa5'};
  for(const area of mapModel.areas){
   if(!area.points?.length)continue;ctx.beginPath();
   area.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
-  ctx.closePath();ctx.fillStyle=areaColors[area.kind]||'#9ca77d';ctx.fill();
+  ctx.closePath();if(orthophotoCanvas){ctx.strokeStyle='rgba(52,88,48,.38)';ctx.lineWidth=1.2;ctx.stroke()}else{ctx.fillStyle=areaColors[area.kind]||'#9ca77d';ctx.fill()}
  }
  for(const road of mapModel.roads.filter(r=>r.kind==='water')){
   if(road.points.length<2)continue;ctx.beginPath();
@@ -94,8 +97,8 @@ function drawMap(){
  for(const building of mapModel.buildings){
   if(building.points.length<3)continue;ctx.beginPath();
   building.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
-  ctx.closePath();ctx.fillStyle='#'+building.color.toString(16).padStart(6,'0');ctx.fill();
-  ctx.strokeStyle='#746b5c';ctx.lineWidth=.65;ctx.stroke();
+  ctx.closePath();ctx.fillStyle=orthophotoCanvas?'rgba(75,58,43,.2)':'#'+building.color.toString(16).padStart(6,'0');ctx.fill();
+  ctx.strokeStyle=orthophotoCanvas?'rgba(70,50,35,.72)':'#746b5c';ctx.lineWidth=.65;ctx.stroke();
  }
  // Road names follow the mapped street geometry, like the labels in the reference image.
  for(const road of mapModel.roads){
@@ -120,6 +123,38 @@ function drawMap(){
   const q=xy(player.position.x,player.position.z);ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);
   ctx.fillStyle='#e64e36';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
  }
+}
+async function loadPnoaOrthophoto(){
+ const {zoom,minCol,maxCol,minRow,maxRow}=PNOA_TILES;
+ const width=(maxCol-minCol+1)*256,height=(maxRow-minRow+1)*256;
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#8c9b65';ctx.fillRect(0,0,width,height);
+ const tasks=[];
+ for(let row=minRow;row<=maxRow;row++)for(let col=minCol;col<=maxCol;col++){
+  tasks.push(new Promise(resolve=>{
+   const image=new Image();image.crossOrigin='anonymous';
+   image.onload=()=>{ctx.drawImage(image,(col-minCol)*256,(row-minRow)*256,256,256);resolve(true)};
+   image.onerror=()=>resolve(false);
+   image.src='https://www.ign.es/wmts/pnoa-ma?request=getTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&format=image/jpeg&tilematrixset=GoogleMapsCompatible&tilematrix='+zoom+'&tilerow='+row+'&tilecol='+col;
+  }));
+ }
+ const results=await Promise.all(tasks);
+ const loaded=results.filter(Boolean).length;
+ if(loaded<Math.ceil(tasks.length*.55)){console.warn('Ortofoto PNOA no disponible; se conserva el terreno cartográfico.');return}
+ orthophotoCanvas=canvas;
+ orthophotoLoaded=true;
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const material=new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:1});
+ const groundImage=new THREE.Mesh(new THREE.PlaneGeometry(width/256*152.874, height/256*152.874),material);
+ groundImage.rotation.x=-Math.PI/2;
+ groundImage.position.set((MAP_EXTENT.minX+MAP_EXTENT.maxX)/2,-.16,(MAP_EXTENT.minZ+MAP_EXTENT.maxZ)/2);
+ groundImage.receiveShadow=true;scene.add(groundImage);
+ mapModel.areas.forEach(area=>{area.mesh.material.transparent=true;area.mesh.material.opacity=area.kind==='water'?.55:.2;area.mesh.material.depthWrite=false});
+ drawMap();
+ console.info('Ortofoto aérea PNOA cargada desde el servicio WMTS del IGN:',loaded,'teselas.');
 }
 const catastroOrigin={e:672354.488,n:4209251.801};
 async function fetchCatastroFootprints(){
@@ -267,10 +302,10 @@ async function loadRealBuildings(){
    commercial:[0xa69b8a,0xaaa08f],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
   };
   const colors=paletteByKind[kind]||paletteByKind.grass;
-  const material=new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0,side:THREE.DoubleSide});
+  const material=new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0,transparent:orthophotoLoaded,opacity:orthophotoLoaded?(kind==='water'?.55:.2):1,depthWrite:!orthophotoLoaded,side:THREE.DoubleSide});
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
-  mapModel.areas.push({points:ring,kind,color:colors[Math.abs(seed)%colors.length]});
+  mapModel.areas.push({points:ring,kind,color:colors[Math.abs(seed)%colors.length],mesh});
   areaCount++;
   if(kind==='orchard'||kind==='vineyard'){
    const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
@@ -469,6 +504,7 @@ async function loadRealBuildings(){
  drawMap();
 }
 loadRealBuildings();
+loadPnoaOrthophoto();
 
 const landmarks=[];
 const streetLights=[];
