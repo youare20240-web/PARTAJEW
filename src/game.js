@@ -267,8 +267,7 @@ for(const l of landmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.
 const detailMat=mat(0xd9cbb0,.95), ironMat=mat(0x3e4b43,.7);
 function utilityPole(x,z){cyl(.12,.16,7,mats.wood,x,3.5,z,8);box(2.2,.12,.12,ironMat,x,6.65,z);for(const dx of [-.75,0,.75]){cyl(.035,.035,.55,ironMat,x+dx,6.95,z,6)}}
 for(const [x,z] of [[-90,-38],[-90,38],[90,-38],[90,72],[-145,80],[145,80]])utilityPole(x,z);
-function streetSign(x,z,rot=0){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;cyl(.07,.09,2.5,ironMat,0,1.25,0,8,g);box(2.2,.55,.12,mat(0x55745b),0,2.25,0,g);box(2.02,.37,.04,detailMat,0,2.25,-.08,g)}
-streetSign(-10,-11,0);streetSign(10,44,Math.PI/2);streetSign(110,-80,Math.PI/2);streetSign(-112,88,0);
+// No se colocan señales de calle en posiciones inventadas: se reservarán para ubicaciones verificadas.
 function huertaEdge(x,z){box(5,.18,.18,mats.wood,x,.55,z);for(let dx=-2;dx<=2;dx+=2)cyl(.07,.07,1.1,mats.wood,x+dx,.55,z,8)}
 for(let x=-145;x<150;x+=18){huertaEdge(x,160);huertaEdge(x,62)}
 for(let i=0;i<18;i++){const x=-130+i*15;const post=cyl(.045,.06,1.4,ironMat,x,.7,-102,6);box(.12,.12,.12,mat(0xe8d7a8),x,1.42,-102)}
@@ -357,13 +356,7 @@ function roadsideBench(x,z,rot=0){
  for(const sx of [-.85,.85]){box(.12,.65,.12,metalGrey,sx,.34,0,g);box(.12,.12,.12,metalGrey,sx,.72,-.16,g)}
 }
 roadsideBench(-122,-108,.2);roadsideBench(118,-108,-.2);roadsideBench(0,151,Math.PI/2);
-function roadMarker(x,z,textColor=0xd6c28f){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- cyl(.07,.1,2.3,metalGrey,0,1.15,0,8,g);
- box(2.4,.62,.14,mats.wood,0,2.15,0,g);
- box(2.15,.39,.04,mat(textColor),0,2.15,-.09,g);
-}
-roadMarker(-136,64);roadMarker(136,64);roadMarker(0,154);
+// Se eliminan los marcadores de carretera colocados sin referencia cartográfica.
 function orchardRow(x,z,count=9,spacing=5){
  for(let i=0;i<count;i++)citrusTree(x+i*spacing,z+(i%2)*.7,.58+(i%3)*.035,true);
 }
