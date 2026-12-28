@@ -97,6 +97,18 @@ function drawMap(){
   ctx.closePath();ctx.fillStyle='#'+building.color.toString(16).padStart(6,'0');ctx.fill();
   ctx.strokeStyle='#746b5c';ctx.lineWidth=.65;ctx.stroke();
  }
+ // Road names follow the mapped street geometry, like the labels in the reference image.
+ for(const road of mapModel.roads){
+  if(road.kind==='water'||!road.name||['footway','path','service'].includes(road.kind)||road.points.length<3)continue;
+  const p=road.points[Math.floor(road.points.length/2)],a=road.points[0],b=road.points[road.points.length-1];
+  const q=xy(p.x,p.z),qa=xy(a.x,a.z),qb=xy(b.x,b.z);
+  let angle=Math.atan2(qb.y-qa.y,qb.x-qa.x);
+  if(angle>Math.PI/2||angle< -Math.PI/2)angle+=Math.PI;
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(angle);
+  ctx.font='10px DM Sans, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=3.4;ctx.strokeStyle='#e7e1d1';ctx.strokeText(road.name,0,-3);
+  ctx.fillStyle='#455047';ctx.fillText(road.name,0,-3);ctx.restore();
+ }
  // Place names originate from named OpenStreetMap features only.
  for(const place of mapModel.places){
   const q=xy(place.x,place.z);ctx.beginPath();ctx.arc(q.x,q.y,3.2,0,Math.PI*2);ctx.fillStyle='#f6f0dc';ctx.fill();
