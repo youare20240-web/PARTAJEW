@@ -350,7 +350,10 @@ document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel'
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
 document.getElementById('helpBtn').onclick=()=>document.getElementById('helpPanel').classList.remove('hidden');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('helpPanel').classList.add('hidden');
-document.getElementById('startBtn').onclick=()=>{started=true;document.getElementById('intro').classList.add('out');say('¡Bienvenido a Alquerías! Tu aventura comienza en la plaza.');};
+// Minimal intro: keep the black screen and centered logo for exactly four seconds,
+// then reveal the existing playable main scene automatically without audio or input.
+const introScreen=document.getElementById('intro');
+window.setTimeout(()=>{started=true;introScreen.classList.add('out');},4000);
 
 // Animation loop
 let lastTime=0;
