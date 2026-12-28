@@ -3,35 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="PARTAJEW: una aventura de vida y mundo abierto inspirada en Marruecos.">
-  <title>PARTAJEW — Vida en Marruecos</title>
+  <meta name="theme-color" content="#17251c">
+  <meta name="description" content="ALQUERÍAS — una aventura 3D de mundo abierto inspirada en la vida de la huerta murciana.">
+  <title>ALQUERÍAS — VIDA EN LA HUERTA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-  <div id="intro" class="intro" aria-label="PARTAJEW">
-    <div class="intro-mark">PARTAJEW</div>
+  <div id="game"></div>
+  <div id="intro" class="intro">
+    <div class="intro-sun"></div>
+    <div class="intro-kicker">REGIÓN DE MURCIA · ESPAÑA</div>
+    <div class="intro-logo">ALQUERÍAS</div>
+    <div class="intro-sub">VIDA EN LA HUERTA</div>
+    <button id="startBtn">ENTRAR AL PUEBLO <span>→</span></button>
+    <div class="intro-foot">UN MUNDO ABIERTO INSPIRADO EN ALQUERÍAS</div>
   </div>
-  <script>
-    window.setTimeout(() => {
-      const intro = document.getElementById("intro");
-      if (!intro) return;
-      intro.classList.add("out");
-      window.setTimeout(() => intro.remove(), 1300);
-    }, 4000);
-  </script>
-  <div id="hud" class="hud">
-    <div class="brand"><strong>PARTAJEW</strong><span>VIDA EN MARRUECOS</span></div>
-    <div class="location"><span class="dot"></span> MARRAKECH · MEDINA</div>
-    <div class="hud-right"><span id="clock">08:00</span><button id="timeBtn" title="Cambiar hora">DÍA / NOCHE</button><button id="helpBtn" title="Controles">?</button></div>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">A</span><div><strong>ALQUERÍAS</strong><small>VIDA EN LA HUERTA</small></div></div>
+    <div class="place"><i></i> ALQUERÍAS · MURCIA</div>
+    <div class="top-actions"><span id="timeLabel">08:00</span><button id="timeBtn" title="Cambiar hora">☼</button><button id="mapBtn" title="Mapa">MAPA</button><button id="helpBtn" title="Controles">?</button></div>
+  </header>
+
+  <section class="stats">
+    <div><small>REPUTACIÓN</small><b id="rep">1</b></div>
+    <div><small>DINERO</small><b><span id="money">120</span> €</b></div>
+    <div><small>DÍA</small><b id="day">LUNES</b></div>
+  </section>
+
+  <section class="mission">
+    <div class="mission-tag">TU PRIMER DÍA</div>
+    <strong id="missionTitle">Descubre Alquerías</strong>
+    <p id="missionText">Pasea hasta la Plaza Alejo Molina y conoce el centro del pueblo.</p>
+    <div class="mission-progress"><span id="progressBar"></span></div>
+  </section>
+
+  <div id="prompt" class="prompt hidden">Pulsa E para interactuar</div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="mapPanel" class="map-panel hidden">
+    <div class="panel-head"><strong>ALQUERÍAS</strong><button id="closeMap">×</button></div>
+    <div class="map-art"><div class="map-river"></div><div class="map-road road-a"></div><div class="map-road road-b"></div><div class="map-pin pin-plaza">PLAZA</div><div class="map-pin pin-huerta">HUERTA</div><div class="map-pin pin-rio">RÍO SEGURA</div><div class="map-pin pin-church">IGLESIA</div></div>
+    <small>Mapa esquemático del mundo de juego. El pueblo se ampliará por zonas.</small>
   </div>
-  <div class="player-stats"><span>NIVEL <b>1</b></span><span>DIRHAMS <b id="money">2500</b> MAD</span><span>MOCHILA <b id="inventory">VACÍA</b></span></div>
-  <div id="quest" class="quest"><small>OBJETIVO ACTUAL</small><strong id="questTitle">Conoce tu nuevo hogar</strong><span id="questText">Entra en casa y habla con tu familia.</span></div>
-  <div id="welcome" class="welcome"><strong>Tu historia empieza aquí</strong><span>Explora el barrio, conoce a tus vecinos y construye un futuro para tu familia.</span></div>
-  <div id="help" class="help hidden"><strong>CONTROLES</strong><p>WASD o flechas: moverte</p><p>Ratón: girar la cámara · Arrastra en móvil</p><p>Acércate a la casa y pulsa E. Pulsa E junto al taxi para conducirlo y E para bajar. Habla con comerciantes para aceptar encargos.</p><button id="closeHelp">ENTENDIDO</button></div>
-  <div class="mobile-controls" aria-label="Controles táctiles"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
-  <div id="interaction" class="interaction hidden">Has llegado a tu nuevo hogar.</div>
-  <div class="footer">PROTOTIPO JUGABLE · VERSIÓN 0.1</div>
+  <div id="helpPanel" class="help-panel hidden">
+    <div class="panel-head"><strong>CONTROLES</strong><button id="closeHelp">×</button></div>
+    <p><b>W A S D</b> o flechas — caminar</p>
+    <p><b>Ratón</b> — girar la cámara</p>
+    <p><b>E</b> — hablar / interactuar</p>
+    <p><b>Arrastrar</b> — mirar alrededor en móvil</p>
+    <p>Explora la plaza, visita la iglesia y pasea por los caminos de la huerta.</p>
+  </div>
+
+  <div class="touch-controls">
+    <div class="touch-pad">
+      <button data-key="forward">▲</button>
+      <div><button data-key="left">◀</button><button data-key="back">▼</button><button data-key="right">▶</button></div>
+    </div>
+    <button class="touch-action" id="touchInteract">E</button>
+  </div>
+  <div class="bottom-note">EXPLORA · CONOCE · VIVE ALQUERÍAS</div>
   <script type="module" src="./src/game.js"></script>
 </body>
 </html>
