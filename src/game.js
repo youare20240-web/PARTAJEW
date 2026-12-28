@@ -129,11 +129,11 @@ addSolid(132,4,36,24);
 for(const x of [-150,-92,92,150])for(const z of [-55,58,118])roadsideTree(x,z,.85);
 const landmarks=[];
 const outerDistricts=[
- {name:'Calles del norte',x:-105,z:-72,desc:'Has llegado a la zona norte del pueblo, con calles residenciales y caminos hacia la huerta.'},
- {name:'Zona oeste',x:-140,z:18,desc:'Estás recorriendo las calles del sector oeste de Alquerías.'},
- {name:'Zona este',x:142,z:42,desc:'Has llegado al sector este del pueblo y a sus espacios deportivos.'},
- {name:'Calles del sur',x:108,z:104,desc:'Estás en la zona sur, entre viviendas y caminos de la huerta.'},
- {name:'Pista deportiva',x:132,z:4,desc:'Un espacio de juego y deporte para la vida cotidiana del pueblo.'}
+ {name:'Zona norte del mapa',x:-105,z:-72,desc:'Explora los caminos y el paisaje de huerta de la zona norte.'},
+ {name:'Zona oeste del mapa',x:-140,z:18,desc:'Recorre el sector oeste del mundo de Alquerías.'},
+ {name:'Zona este del mapa',x:142,z:42,desc:'Explora el sector este y sus espacios abiertos.'},
+ {name:'Zona sur del mapa',x:108,z:104,desc:'Continúa tu recorrido por los caminos y campos del sur.'},
+ {name:'Pista deportiva',x:132,z:4,desc:'Un espacio deportivo dentro del mundo del juego.'}
 ];
 for(const l of outerDistricts){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xb8d98b}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
 landmarks.push(...outerDistricts);
@@ -167,8 +167,7 @@ landmarks.push(
  {name:'Iglesia de San Juan Bautista',x:-8,z:-22,desc:'La iglesia parroquial es uno de los lugares históricos más reconocibles de Alquerías.'},
  {name:'Plaza Alejo Molina',x:-22,z:17,desc:'Estás en el corazón del pueblo. Aquí empieza tu recorrido por Alquerías.'},
  {name:'La huerta murciana',x:88,z:92,desc:'Los caminos de la huerta, los cítricos y las acequias forman parte del paisaje de Alquerías.'},
- {name:'Río Segura',x:20,z:-119,desc:'El río Segura discurre al norte de Alquerías, junto al paisaje de la Vega Media.'},
- {name:'Casa Torre Miralles',x:46,z:45,desc:'Este lugar recuerda el patrimonio tradicional de Alquerías.'}
+ {name:'Río Segura',x:20,z:-119,desc:'El río Segura discurre al norte de Alquerías, junto al paisaje de la Vega Media.'}
 );
 for(const l of landmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xf0d18a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
 
@@ -232,18 +231,7 @@ for(let z=-80;z<80;z+=8){box(.13,.02,3.1,mat(0xe2dfcf),-1.1,.04,z);box(.13,.02,3
 // without claiming survey-level accuracy for individual properties.
 const ruralStone=mat(0xb9ad91,.96), irrigation=mat(0x5d9ba0,.28), cropGreen=mat(0x557c3d,.98);
 const terracottaDark=mat(0x8c4c38,.94), metalGrey=mat(0x56605b,.72), canvasMat=mat(0xd8d0b8,.92);
-function ruralShed(x,z,w=13,d=9,h=4.2){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(w,h,d,mat(0xc9b58e),0,h/2,0,g);
- box(w+.5,.35,d+.5,mats.roof,0,h+.16,0,g);
- box(3.2,3.2,.18,terracottaDark,0,1.6,-d/2-.11,g);
- box(3.45,.18,.3,mats.wood,0,3.25,-d/2-.2,g);
- for(let k=-1;k<=1;k++)box(.1,3.1,.12,mats.gold,k*1.05,1.55,-d/2-.23,g);
- box(1.1,1.5,.16,mats.glass,w*.31,2,-d/2-.12,g);
- addSolid(x,z,w+1,d+1);return g;
-}
-ruralShed(-165,132,15,10,4.4);
-ruralShed(165,139,17,11,4.8);
+// No se añaden cobertizos ni construcciones agrícolas sin una ubicación verificada.
 function acequia(x,z,length,rot=0){
  const g=new THREE.Group();scene.add(g);g.position.set(x,.03,z);g.rotation.y=rot;
  box(.9,.22,length,ruralStone,0,.12,0,g);
