@@ -1,24 +1,31 @@
-# PARTAJEW — Vida en Marruecos
+# ALQUERÍAS — VIDA EN LA HUERTA
 
-Prototipo inicial 3D de un videojuego de mundo abierto inspirado en Marruecos.
+Nuevo prototipo 3D de mundo abierto inspirado en Alquerías, pedanía del municipio de Murcia.
 
-## Ejecutar localmente
+## Identidad del juego
+Una aventura tranquila de exploración y vida cotidiana en un pueblo de la huerta murciana. El escenario inicial incluye una plaza inspirada en la Plaza Alejo Molina, una interpretación 3D de la iglesia de San Juan Bautista, calles residenciales, comercios, caminos agrícolas, cítricos y un tramo del río Segura.
 
-Abre esta carpeta con Visual Studio Code y utiliza una extensión de servidor local (por ejemplo, Live Server). También puedes ejecutar `python -m http.server 8000` desde esta carpeta y visitar `http://localhost:8000`.
+Los edificios y el trazado son modelos interpretativos para el videojuego; no constituyen una reproducción topográfica exacta del pueblo.
 
-Requiere conexión a internet para cargar Three.js desde CDN.
+## Ejecutar
+Abre el proyecto con un servidor local, por ejemplo:
+`python -m http.server 8000`
+y visita `http://localhost:8000`.
+
+Three.js se carga desde jsDelivr, por lo que se necesita conexión a internet.
 
 ## Controles
-- WASD o flechas: moverse.
-- Arrastrar con el ratón: girar la cámara.
-- Botones en pantalla: controles táctiles.
-- Botón Día/Noche: cambiar iluminación.
+- WASD o flechas: caminar.
+- Ratón: girar la cámara.
+- E: descubrir lugares e interactuar.
+- Botones táctiles: movimiento en móvil y tablet.
+- ☼: alternar entre día y noche.
 
-## Estado
-Versión 0.1: escena de prueba en una plaza inspirada en Marrakech, personaje provisional, taxi, mercado, ciclo día/noche y controles básicos. Es una base jugable experimental, no el videojuego completo ni una producción ultrarrealista.
+## Estado actual
+Versión inicial jugable: escena 3D, personaje, cámara en tercera persona, plaza, iglesia, casas, comercios, huerta de cítricos, río, peatones, puntos de interés, interfaz, mapa esquemático y primera ruta de exploración.
 
-## Próximas fases
-1. Mejorar personaje, animaciones y vehículos.
-2. Crear zonas explorables de Marruecos por regiones.
-3. Añadir familia, misiones, economía, viviendas y negocios.
-4. Optimizar controles y rendimiento para PC, móvil y tablet.
+## Referencias de ambientación
+- Ayuntamiento de Murcia: ficha oficial de Alquerías, historia y lugares de interés.
+- Región de Murcia Digital: historia, paisaje de huerta, río Segura y fiestas tradicionales.
+
+El proyecto se desarrollará por zonas, priorizando una base jugable y ampliando progresivamente el mapa y las actividades.
