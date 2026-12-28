@@ -119,6 +119,64 @@ addSolid(0,-34,29,20);
 
 // Las viviendas genéricas se han retirado: solo se añadirán casas cuando
 // su ubicación y huella estén respaldadas por cartografía real.
+// Edificios reales: huellas consultadas en OpenStreetMap (Overpass).
+// Se proyectan desde coordenadas geográficas a metros locales; no se generan
+// parcelas ficticias. Si el servicio no responde, el juego sigue funcionando.
+const osmOrigin={lat:38.0146,lon:-1.0366};
+async function loadRealBuildings(){
+ const south=38.01285,west=-1.03875,north=38.01635,east=-1.03445;
+ const q='[out:json][timeout:25];way["building"]('+south+','+west+','+north+','+east+');out geom;';
+ const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
+ let data=null;
+ for(const endpoint of endpoints){
+  try{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),28000);
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:controller.signal});
+   clearTimeout(timer);
+   if(!response.ok)continue;
+   const result=await response.json();
+   if(Array.isArray(result.elements)){data=result;break}
+  }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',err)}
+ }
+ if(!data){console.warn('No se pudieron cargar las huellas OSM; el mundo permanece sin casas inventadas.');return}
+ const palette=[0xe4d8c2,0xd8cbb7,0xe9e1d2,0xcdbda5,0xded3c1];
+ let count=0;
+ for(const way of data.elements){
+  const coords=way.geometry;
+  if(!Array.isArray(coords)||coords.length<4)continue;
+  const pts=coords.map(p=>({
+   x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),
+   y:(p.lat-osmOrigin.lat)*111320
+  }));
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+  if(Math.abs(cx)>190||Math.abs(cy)>190)continue;
+  const shape=new THREE.Shape();
+  pts.forEach((p,i)=>i?shape.lineTo(p.x,p.y):shape.moveTo(p.x,p.y));
+  shape.closePath();
+  const rawHeight=parseFloat(way.tags?.height);
+  const levels=parseFloat(way.tags?.['building:levels']);
+  const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):5.5;
+  const hash=String(way.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  const wallMat=new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92});
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
+  geometry.rotateX(-Math.PI/2);
+  const building=new THREE.Mesh(geometry,wallMat);
+  building.position.y=0;building.castShadow=true;building.receiveShadow=true;scene.add(building);
+  const roofShape=new THREE.Shape();
+  pts.forEach((p,i)=>i?roofShape.lineTo(p.x,p.y):roofShape.moveTo(p.x,p.y));
+  roofShape.closePath();
+  const roofGeo=new THREE.ShapeGeometry(roofShape);
+  roofGeo.rotateX(-Math.PI/2);
+  const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:0x9b6b50,roughness:.96}));
+  roof.position.y=height;roof.receiveShadow=true;scene.add(roof);
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>-p.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...ys),maxZ=Math.max(...ys);
+  if(maxX-minX<45&&maxZ-minZ<45)addSolid((minX+maxX)/2,(minZ+maxZ)/2,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
+  count++;
+ }
+ console.info('Huellas de edificios OSM cargadas:',count,'© OpenStreetMap contributors');
+}
+loadRealBuildings();
 
 // Expanded playable village: residential streets and outer neighbourhood sectors.
 // These are game-design sectors, not official administrative barrio names.
