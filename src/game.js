@@ -125,7 +125,7 @@ addSolid(0,-34,29,20);
 const osmOrigin={lat:38.0146,lon:-1.0366};
 async function loadRealBuildings(){
  const south=38.01285,west=-1.03875,north=38.01635,east=-1.03445;
- const q='[out:json][timeout:25];way["building"]('+south+','+west+','+north+','+east+');out geom;';
+ const q='[out:json][timeout:25];(way["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
  let data=null;
  for(const endpoint of endpoints){
@@ -138,43 +138,62 @@ async function loadRealBuildings(){
    if(Array.isArray(result.elements)){data=result;break}
   }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',err)}
  }
- if(!data){console.warn('No se pudieron cargar las huellas OSM; el mundo permanece sin casas inventadas.');return}
+ if(!data){console.warn('No se pudieron cargar los datos OSM; el mundo permanece disponible.');return}
  const palette=[0xe4d8c2,0xd8cbb7,0xe9e1d2,0xcdbda5,0xded3c1];
- let count=0;
+ let buildingCount=0,roadCount=0;
  for(const way of data.elements){
   const coords=way.geometry;
-  if(!Array.isArray(coords)||coords.length<4)continue;
+  if(!Array.isArray(coords)||coords.length<(way.tags?.highway?2:4))continue;
   const pts=coords.map(p=>({
    x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),
-   y:(p.lat-osmOrigin.lat)*111320
+   z:-(p.lat-osmOrigin.lat)*111320
   }));
-  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
-  if(Math.abs(cx)>190||Math.abs(cy)>190)continue;
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;
+  if(Math.abs(cx)>190||Math.abs(cz)>190)continue;
+  if(way.tags?.highway){
+   const kind=way.tags.highway;
+   const widths={primary:7,secondary:6,tertiary:5.2,unclassified:4.5,residential:4.2,service:3.2,living_street:3.5,track:2.8,footway:1.35,path:1.2,cycleway:1.8};
+   const width=widths[kind]||3.2,vertices=[],indices=[];
+   for(let i=0;i<pts.length-1;i++){
+    const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+    if(len<.2)continue;
+    const ox=-dz/len*width/2,oz=dx/len*width/2,base=vertices.length/3;
+    vertices.push(a.x+ox,.035,a.z+oz,a.x-ox,.035,a.z-oz,b.x+ox,.035,b.z+oz,b.x-ox,.035,b.z-oz);
+    indices.push(base,base+2,base+1,base+1,base+2,base+3);
+   }
+   if(vertices.length){
+    const roadGeo=new THREE.BufferGeometry();
+    roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
+    const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:kind==='footway'||kind==='path'?0xb9b5a8:0x55585a,roughness:.96,side:THREE.DoubleSide}));
+    road.receiveShadow=true;scene.add(road);roadCount++;
+   }
+   continue;
+  }
+  if(!way.tags?.building)continue;
   const shape=new THREE.Shape();
-  pts.forEach((p,i)=>i?shape.lineTo(p.x,p.y):shape.moveTo(p.x,p.y));
+  pts.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));
   shape.closePath();
   const rawHeight=parseFloat(way.tags?.height);
   const levels=parseFloat(way.tags?.['building:levels']);
   const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):5.5;
   const hash=String(way.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-  const wallMat=new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92});
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
   geometry.rotateX(-Math.PI/2);
-  const building=new THREE.Mesh(geometry,wallMat);
-  building.position.y=0;building.castShadow=true;building.receiveShadow=true;scene.add(building);
+  const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92}));
+  building.castShadow=true;building.receiveShadow=true;scene.add(building);
   const roofShape=new THREE.Shape();
-  pts.forEach((p,i)=>i?roofShape.lineTo(p.x,p.y):roofShape.moveTo(p.x,p.y));
+  pts.forEach((p,i)=>i?roofShape.lineTo(p.x,-p.z):roofShape.moveTo(p.x,-p.z));
   roofShape.closePath();
-  const roofGeo=new THREE.ShapeGeometry(roofShape);
-  roofGeo.rotateX(-Math.PI/2);
+  const roofGeo=new THREE.ShapeGeometry(roofShape);roofGeo.rotateX(-Math.PI/2);
   const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:0x9b6b50,roughness:.96}));
   roof.position.y=height;roof.receiveShadow=true;scene.add(roof);
-  const xs=pts.map(p=>p.x),ys=pts.map(p=>-p.y);
-  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...ys),maxZ=Math.max(...ys);
+  const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
   if(maxX-minX<45&&maxZ-minZ<45)addSolid((minX+maxX)/2,(minZ+maxZ)/2,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
-  count++;
+  buildingCount++;
  }
- console.info('Huellas de edificios OSM cargadas:',count,'© OpenStreetMap contributors');
+ console.info('Cartografía OSM cargada:',buildingCount,'edificios y',roadCount,'tramos de calles. © OpenStreetMap contributors');
 }
 loadRealBuildings();
 
