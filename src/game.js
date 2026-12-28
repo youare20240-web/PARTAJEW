@@ -68,7 +68,7 @@ plane(1500,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-
 const osmOrigin={lat:38.0146,lon:-1.0366};
 async function loadRealBuildings(){
  const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
- const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+'););out geom;';
+ const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
  let data=null;
  for(const endpoint of endpoints){
@@ -124,7 +124,7 @@ async function loadRealBuildings(){
   ring.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));
   shape.closePath();
   const paletteByKind={
-   orchard:[0x82905a,0x89965e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
+   orchard:[0x82905a,0x89965e],forest:[0x506f49,0x5c7a4e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
    grass:[0x78915c,0x819961],residential:[0xa69b83,0xada18d],industrial:[0x8a8980,0x939187],
    commercial:[0xa69b8a,0xaaa08f],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
   };
@@ -160,7 +160,7 @@ async function loadRealBuildings(){
   const rings=outerRings(element);
   const coords=element.geometry;
   const isRoad=!!tags.highway&&Array.isArray(coords);
-  const isWaterLine=!!tags.waterway&&!tags.building&&Array.isArray(coords)&&coords.length>=2;
+  const isWaterLine=!!tags.waterway&&tags.waterway!=='riverbank'&&!tags.building&&Array.isArray(coords)&&coords.length>=2;
   if(!rings.length&&!isRoad&&!isWaterLine)continue;
   const localRings=rings.map(r=>r.map(toLocal));
   const pts=(isRoad||isWaterLine)?coords.map(toLocal):localRings[0];
@@ -220,7 +220,7 @@ async function loadRealBuildings(){
    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,pts.length*3),radius,7,false),new THREE.MeshStandardMaterial({color:0x4c929d,roughness:.28,metalness:.08})));
    waterCount++;continue;
   }
-  const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':(tags.waterway==='riverbank'?'water':null));
+  const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':tags.natural==='wood'?'forest':(tags.waterway==='riverbank'?'water':null));
   if(landKind&&!tags.building){
    const mappedKind=landKind==='orchard'?'orchard':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
    for(const ring of localRings)addMappedArea(ring,mappedKind,Number(element.id)||0);
@@ -246,9 +246,7 @@ async function loadRealBuildings(){
   // y colocada sobre la huella OSM del edificio, sin inventar su parcela.
   if(isParish){
    building.material=mat(0xe9dfc8,.9);
-   const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
-   const minZ=Math.min(...pts.map(p=>p.z)),maxZ=Math.max(...pts.map(p=>p.z));
-   const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+   const cx=cxBuilding,cz=czBuilding;
    const width=Math.max(9,Math.min(24,maxX-minX));
    const facadeHeight=Math.max(7,Math.min(12,height+2));
    // La portada mira hacia el lado de la plaza (sur en esta vista local).
