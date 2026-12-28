@@ -362,6 +362,95 @@ const ruralLandmarks=[
 for(const l of ruralLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
 landmarks.push(...ruralLandmarks);
 
+
+/* EXPANSIÓN URBANA: servicios, ocio y vida de barrio */
+function publicBuilding(x,z,w,d,h,wall,accent,sign){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(w,h,d,mat(wall,.9),0,h/2,0,g);
+ box(w+.5,.4,d+.5,mat(0x9a5942),0,h+.2,0,g);
+ box(w*.72,.55,.2,mat(accent,.75),0,h*.72,-d/2-.12,g);
+ for(let i=0;i<Math.max(2,Math.floor(w/4));i++){
+  const xx=-w*.34+i*(w*.68/(Math.max(2,Math.floor(w/4))-1));
+  box(1.25,1.65,.12,mats.glass,xx,h*.43,-d/2-.13,g);
+  box(1.42,.12,.18,mats.white,xx,h*.43-.88,-d/2-.18,g);
+ }
+ box(1.7,2.7,.18,mats.wood,0,1.35,-d/2-.14,g);
+ box(w*.45,.09,.65,mats.wood,0,h*.56,-d/2-.42,g);
+ const plaque=box(w*.58,.55,.12,mat(0xf0e5c9),0,h*.86,-d/2-.15,g);
+ plaque.userData.label=sign;
+ addSolid(x,z,w+2,d+2);
+ return g;
+}
+publicBuilding(-218,-65,24,17,8,0xe3d5bc,0x557c61,'CENTRO EDUCATIVO');
+publicBuilding(218,-65,22,17,7.5,0xe8ddc8,0x6a8b9b,'CENTRO DE SALUD');
+publicBuilding(-218,12,23,18,7.5,0xd9c7a8,0xa46b47,'CENTRO SOCIAL');
+publicBuilding(218,118,25,18,8,0xe7d9bd,0x8c6847,'MERCADO');
+publicBuilding(-218,118,20,16,7,0xe5d6bd,0x547b55,'TALLER');
+function busStop(x,z,rot=0){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
+ box(5,.16,1.8,mats.sidewalk,0,.08,0,g);
+ for(const xx of [-2.2,2.2])box(.12,2.5,.12,metalGrey,xx,1.25,0,g);
+ box(4.8,.14,1.8,mats.wood,0,2.5,0,g);
+ box(4.4,1.2,.08,mats.glass,0,1.35,-.75,g);
+ box(2.2,.45,.12,mat(0x416f79),0,2.15,-.82,g);
+ box(2.2,.12,.12,mats.wood,0,.85,0,g);
+}
+busStop(-190,-42,.2);busStop(190,72,-.3);
+function playground(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(25,.18,19,mat(0xc9b58e),0,.09,0,g);
+ box(7,.12,5,mat(0x4c9ba5),0,.2,0,g);
+ for(const [xx,zz] of [[-9,-6],[9,-6],[-9,6],[9,6]]){cyl(.12,.12,2.3,mat(0x477849),xx,1.15,zz,8,g);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),mats.leaf);crown.position.set(xx,2.6,zz);g.add(crown)}
+ for(const xx of [-3,3]){box(.12,2.5,.12,mats.wood,xx,1.25,-5,g)}
+ box(6,.12,.12,mats.wood,0,2.5,-5,g);
+ box(3,.18,1.2,mats.wood,0,1.1,5,g);
+}
+playground(-184,35);playground(185,-12);
+function workshop(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(19,6,14,mat(0xb9ad91),0,3,0,g);box(19.5,.35,14.5,mats.roof,0,6.18,0,g);
+ box(7,3.8,.2,mat(0x56605b),0,1.9,-7.12,g);
+ for(const xx of [-3.1,3.1])box(.12,3.8,.25,mats.gold,xx,1.9,-7.25,g);
+ box(2.4,1.6,.18,mats.glass,6,3,-7.12,g);
+ addSolid(x,z,21,16);
+}
+workshop(185,153);
+function petrolStation(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(25,.16,20,mat(0x777b70),0,.08,0,g);
+ box(12,.25,8,mats.white,0,4.2,0,g);
+ for(const xx of [-5,5])box(.25,4,.25,mats.gold,xx,2,0,g);
+ box(12,.22,8,mat(0xb45d43),0,4.35,0,g);
+ for(const xx of [-7,7]){box(1.1,2.5,1.1,mat(0x426e83),xx,1.25,-2,g);box(.8,.35,.08,mats.white,xx,2.2,-2.58,g)}
+ addSolid(x,z,27,22);
+}
+petrolStation(-184,-155);
+function parkArea(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(42,.16,30,mat(0x6e8b59),0,.08,0,g);
+ for(let i=0;i<12;i++){
+  const xx=-17+(i%4)*11,zz=-10+Math.floor(i/4)*10;
+  cyl(.18,.24,2.8,mats.wood,xx,1.4,zz,8,g);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,10,8),mats.leaf);crown.position.set(xx,3.7,zz);crown.scale.y=.8;g.add(crown);
+ }
+ for(let i=-1;i<=1;i++)box(3,.12,.18,mats.wood,i*5,.7,9,g);
+ cyl(2.5,2.5,.22,mats.stone,0,.25,-2,24,g);
+ cyl(1.9,1.9,.12,mats.water,0,.42,-2,24,g);
+}
+parkArea(0,177);
+const civicLandmarks=[
+ {name:'Centro educativo',x:-218,z:-65,desc:'Un espacio de aprendizaje y encuentro para el vecindario.'},
+ {name:'Centro de salud',x:218,z:-65,desc:'Equipamiento sanitario del municipio.'},
+ {name:'Centro social',x:-218,z:12,desc:'Un lugar de actividades y reuniones vecinales.'},
+ {name:'Mercado',x:218,z:118,desc:'Zona comercial para la vida cotidiana del pueblo.'},
+ {name:'Taller mecánico',x:185,z:153,desc:'Un taller para reparar y mantener vehículos.'},
+ {name:'Gasolinera',x:-184,z:-155,desc:'Punto de servicio junto a los caminos de salida.'},
+ {name:'Parque municipal',x:0,z:177,desc:'Zona verde con árboles, bancos y una pequeña fuente.'},
+ {name:'Paradas de autobús',x:-190,z:-42,desc:'Parada de transporte público del barrio.'}
+];
+for(const l of civicLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
+landmarks.push(...civicLandmarks);
+
 // Player character
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,5,10),mats.player);torso.position.y=1.1;torso.castShadow=true;player.add(torso);
