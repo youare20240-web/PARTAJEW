@@ -350,27 +350,44 @@ document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel'
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
 document.getElementById('helpBtn').onclick=()=>document.getElementById('helpPanel').classList.remove('hidden');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('helpPanel').classList.add('hidden');
-// Minimal intro and welcome narration. Some browsers require a user gesture before audio.
+// Warm, clearer Spanish welcome narration. Prefer a Spanish (Spain) system voice
+// and wait briefly for browsers that load their voice list asynchronously.
 const introScreen=document.getElementById('intro');
 let welcomeHasStarted=false;
-let welcomeAttempted=false;
+let welcomeQueued=false;
+function chooseWelcomeVoice(){
+ const voices=window.speechSynthesis.getVoices();
+ const spanish=voices.filter(v=>/^es(-|_)/i.test(v.lang));
+ return spanish.find(v=>/^es-ES/i.test(v.lang)&&/natural|neural| elvira|alvaro|google/i.test(v.name))
+  ||spanish.find(v=>/^es-ES/i.test(v.lang))
+  ||spanish.find(v=>/natural|neural|google/i.test(v.name))
+  ||spanish[0]
+  ||null;
+}
 function playWelcomeVoice(){
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)||welcomeHasStarted)return;
- window.speechSynthesis.cancel();
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)||welcomeHasStarted||welcomeQueued)return;
+ const voices=window.speechSynthesis.getVoices();
+ // If voices are not ready yet, the voiceschanged event or first touch will retry.
+ if(!voices.length)return;
  const welcome=new SpeechSynthesisUtterance('¡Bienvenido a Alquerías!');
  welcome.lang='es-ES';
- welcome.rate=.92;
- welcome.pitch=1;
- const voices=window.speechSynthesis.getVoices();
- const spanishVoice=voices.find(v=>/^es(-|_)/i.test(v.lang)&&/Spain|España|Peninsular/i.test(v.name))||voices.find(v=>/^es(-|_)/i.test(v.lang));
+ welcome.rate=.88;
+ welcome.pitch=.96;
+ welcome.volume=1;
+ const spanishVoice=chooseWelcomeVoice();
  if(spanishVoice)welcome.voice=spanishVoice;
  welcome.onstart=()=>{welcomeHasStarted=true;};
- welcome.onerror=()=>{welcomeAttempted=false;};
- welcomeAttempted=true;
+ welcome.onend=()=>{welcomeQueued=false;};
+ welcome.onerror=()=>{welcomeQueued=false;};
+ welcomeQueued=true;
+ window.speechSynthesis.cancel();
  window.speechSynthesis.speak(welcome);
 }
-window.setTimeout(playWelcomeVoice,250);
-// Retry on the first real user interaction in case the browser blocked autoplay.
+if('speechSynthesis' in window){
+ window.speechSynthesis.addEventListener?.('voiceschanged',playWelcomeVoice);
+ window.setTimeout(playWelcomeVoice,350);
+}
+// Browsers may block speech until a real user gesture; retry once on first touch/click/key.
 function unlockWelcomeVoice(){
  if(!welcomeHasStarted)playWelcomeVoice();
  window.removeEventListener('pointerdown',unlockWelcomeVoice);
