@@ -69,7 +69,11 @@ plane(140,9,mats.asphalt,-65,.008,42);
 plane(9,150,mats.asphalt,72,.008,-10);
 for(let x=-100;x<105;x+=10)box(3.2,.018,.18,mat(0xd7d1b9),x,.025,0);
 for(let z=-85;z<85;z+=10)box(.18,.018,3.2,mat(0xd7d1b9),0,.025,z);
-for(const [x,z,w,d] of [[0,0,220,16],[0,0,16,190],[-65,42,140,9],[72,-10,9,150]]){box(w,.13,d,mats.sidewalk,x,.07,z)}
+// Sidewalks run along the edges of the asphalt instead of covering the road.
+box(220,.16,2.2,mats.sidewalk,0,.08,-9.1);box(220,.16,2.2,mats.sidewalk,0,.08,9.1);
+box(2.2,.16,190,mats.sidewalk,-9.1,.08,0);box(2.2,.16,190,mats.sidewalk,9.1,.08,0);
+box(140,.16,1.8,mats.sidewalk,-65,.08,47.4);box(140,.16,1.8,mats.sidewalk,-65,.08,36.6);
+box(1.8,.16,150,mats.sidewalk,67,.08,-10);box(1.8,.16,150,mats.sidewalk,77,.08,-10);
 
 // Plaza Alejo Molina: central public square
 plane(72,58,new THREE.MeshStandardMaterial({color:0xc4b89d,roughness:1}),0,.015,8);
