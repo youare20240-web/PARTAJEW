@@ -65,10 +65,53 @@ plane(1500,1500,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-
 // Edificios reales: huellas consultadas en OpenStreetMap (Overpass).
 // Se proyectan desde coordenadas geográficas a metros locales; no se generan
 // parcelas ficticias. Si el servicio no responde, el juego sigue funcionando.
-const osmOrigin={lat:38.0146,lon:-1.0366};
+const osmOrigin={lat:38.01458,lon:-1.03661};
+const mapModel={roads:[],buildings:[],areas:[],places:[]};
+function drawMap(){
+ const canvas=document.getElementById('mapCanvas');if(!canvas)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const W=canvas.width,H=canvas.height,minX=-850,maxX=850,minZ=-650,maxZ=650;
+ const xy=(x,z)=>({x:(x-minX)/(maxX-minX)*W,y:(z-minZ)/(maxZ-minZ)*H});
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#b8b995';ctx.fillRect(0,0,W,H);
+ const areaColors={orchard:'#81915b',forest:'#5d794e',farmland:'#b2a477',meadow:'#9eaa79',grass:'#879b68',residential:'#c6bca8',industrial:'#aaa99c',commercial:'#c0b49d',park:'#71905d',water:'#5a9aa5'};
+ for(const area of mapModel.areas){
+  if(!area.points?.length)continue;ctx.beginPath();
+  area.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
+  ctx.closePath();ctx.fillStyle=areaColors[area.kind]||'#9ca77d';ctx.fill();
+ }
+ for(const road of mapModel.roads.filter(r=>r.kind==='water')){
+  if(road.points.length<2)continue;ctx.beginPath();
+  road.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
+  ctx.strokeStyle='#4b929e';ctx.lineWidth=7;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+ }
+ const roadWidth={motorway:9,trunk:8,primary:7,secondary:6,tertiary:5,residential:3.8,living_street:3.2,service:2.6,track:2.1,footway:1.2,path:1.1,pedestrian:3.5};
+ for(const road of mapModel.roads.filter(r=>r.kind!=='water')){
+  if(road.points.length<2)continue;ctx.beginPath();
+  road.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
+  ctx.strokeStyle=['footway','path'].includes(road.kind)?'#d8cfbb':'#ddd6c8';
+  ctx.lineWidth=roadWidth[road.kind]||2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+ }
+ for(const building of mapModel.buildings){
+  if(building.points.length<3)continue;ctx.beginPath();
+  building.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
+  ctx.closePath();ctx.fillStyle='#'+building.color.toString(16).padStart(6,'0');ctx.fill();
+  ctx.strokeStyle='#746b5c';ctx.lineWidth=.65;ctx.stroke();
+ }
+ // Place names originate from named OpenStreetMap features only.
+ for(const place of mapModel.places){
+  const q=xy(place.x,place.z);ctx.beginPath();ctx.arc(q.x,q.y,3.2,0,Math.PI*2);ctx.fillStyle='#f6f0dc';ctx.fill();
+  ctx.strokeStyle='#4d5947';ctx.lineWidth=1.2;ctx.stroke();
+  if(W>400){ctx.font='11px DM Sans, sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#f4f0e2';ctx.strokeText(place.name,q.x+6,q.y-4);ctx.fillStyle='#2d382e';ctx.fillText(place.name,q.x+6,q.y-4)}
+ }
+ // You are here.
+ if(typeof player!=='undefined'&&player?.position){
+  const q=xy(player.position.x,player.position.z);ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);
+  ctx.fillStyle='#e64e36';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+ }
+}
 async function loadRealBuildings(){
  const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
- const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+'););out geom;';
+ const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+');node["amenity"]('+south+','+west+','+north+','+east+');node["shop"]('+south+','+west+','+north+','+east+');node["public_transport"]('+south+','+west+','+north+','+east+');node["highway"="bus_stop"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
  let data=null;
  for(const endpoint of endpoints){
@@ -132,6 +175,7 @@ async function loadRealBuildings(){
   const material=new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0,side:THREE.DoubleSide});
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
+  mapModel.areas.push({points:ring,kind,color:colors[Math.abs(seed)%colors.length]});
   areaCount++;
   if(kind==='orchard'){
    const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
@@ -146,6 +190,10 @@ async function loadRealBuildings(){
  for(const element of data.elements){
   const tags=element.tags||{};
   if(element.type==='node'){
+   if(tags.name&&(tags.amenity||tags.shop||tags.public_transport||tags.highway==='bus_stop')){
+    const p=toLocal({lat:element.lat,lon:element.lon});
+    mapModel.places.push({x:p.x,z:p.z,name:String(tags.name),kind:tags.shop?'shop':tags.amenity||tags.public_transport||'place'});
+   }
    if(tags.natural==='tree'){
     const p=toLocal({lat:element.lat,lon:element.lon});
     if(Math.abs(p.x)<850&&Math.abs(p.z)<650){
@@ -166,6 +214,7 @@ async function loadRealBuildings(){
   const pts=(isRoad||isWaterLine)?coords.map(toLocal):localRings[0];
   const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;
   if(Math.abs(cx)>850||Math.abs(cz)>650)continue;
+  if(tags.name&&(tags.amenity||tags.shop||tags.public_transport))mapModel.places.push({x:cx,z:cz,name:String(tags.name),kind:tags.shop?'shop':tags.amenity||'place'});
   if(isRoad){
    const kind=tags.highway;
    const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8,pedestrian:4};
@@ -196,6 +245,7 @@ async function loadRealBuildings(){
    const roadColor=isPath?0xb9b5a8:(surface.includes('gravel')||surface.includes('unpaved')?0x9b927e:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464));
    const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:roadColor,roughness:.94,side:THREE.DoubleSide}));
    road.receiveShadow=true;scene.add(road);
+   mapModel.roads.push({points:clean,name:String(tags.name||tags.ref||''),kind});
    if(!isPath&&(kind==='primary'||kind==='secondary'||kind==='tertiary')){
     const edgeMat=new THREE.LineBasicMaterial({color:0xb8b3a5,transparent:true,opacity:.28});
     for(const edge of [left,right])scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edge.map(p=>new THREE.Vector3(p.x,.047,p.z))),edgeMat));
@@ -218,6 +268,7 @@ async function loadRealBuildings(){
    const radius=tags.waterway==='river'?4.2:tags.waterway==='canal'?1.5:tags.waterway==='ditch'?.48:.8;
    const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,-.075,p.z)));
    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,pts.length*3),radius,7,false),new THREE.MeshStandardMaterial({color:0x4c929d,roughness:.28,metalness:.08})));
+   mapModel.roads.push({points:pts,name:String(tags.name||''),kind:'water'});
    waterCount++;continue;
   }
   const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':tags.natural==='wood'?'forest':(tags.waterway==='riverbank'?'water':null));
@@ -312,12 +363,14 @@ async function loadRealBuildings(){
   let roofColor=roofPalette[hash%roofPalette.length];
   const taggedRoof=String(tags['roof:colour']||tags['building:colour']||'').replace('#','').trim();
   if(/^[0-9a-f]{6}$/i.test(taggedRoof))roofColor=parseInt(taggedRoof,16);
+  mapModel.buildings.push({points:pts,color:roofColor});
   const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:roofColor,roughness:.96}));
   roof.position.y=height;roof.receiveShadow=true;scene.add(roof);
   if(buildingWidth<45&&buildingDepth<45)addSolid(cxBuilding,czBuilding,Math.max(1,buildingWidth),Math.max(1,buildingDepth));
   buildingCount++;
  }
  console.info('Cartografía OSM cargada:',buildingCount,'edificios,',roadCount,'tramos de calles,',areaCount,'parcelas,',treeCount,'árboles y',waterCount,'cauces. © OpenStreetMap contributors');
+ drawMap();
 }
 loadRealBuildings();
 
@@ -402,7 +455,7 @@ addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointer)*.00
 function setNight(){clockHour=clockHour<18?21:9;applyTime()}
 function applyTime(){saveGame();const night=clockHour>=19||clockHour<6,rainy=weather==='rain';scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));scene.fog.near=rainy?35:75;scene.fog.far=rainy?145:235;sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);hemi.intensity=night?.55:(rainy?1.05:1.7);streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);mats.asphalt.roughness=rainy?.34:.96;document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
 document.getElementById('timeBtn').onclick=setNight;
-document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel').classList.remove('hidden');
+document.getElementById('mapBtn').onclick=()=>{document.getElementById('mapPanel').classList.remove('hidden');drawMap()};
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
 document.getElementById('helpBtn').onclick=()=>document.getElementById('helpPanel').classList.remove('hidden');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('helpPanel').classList.add('hidden');
@@ -428,7 +481,7 @@ window.addEventListener('keydown',unlockWelcomeAudio,{once:true});
 window.setTimeout(()=>{started=true;introScreen.classList.add('out');},4000);
 
 // Animation loop
-let lastTime=0;
+let lastTime=0,mapDrawTime=0;
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;
  if(started){
   const forward=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
@@ -457,9 +510,10 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
+ if(now-mapDrawTime>500){mapDrawTime=now;drawMap()}
  if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
  renderer.render(scene,camera);
 }
 camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
 addEventListener('beforeunload',()=>saveGame(true));
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});drawMap();
