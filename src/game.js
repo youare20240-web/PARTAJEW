@@ -258,10 +258,13 @@ makeTrafficCar(-35,-8,0x687b5b,1,5.2);
 const keys={};const touch={forward:false,back:false,left:false,right:false};
 let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
 let driving=false,carSpeed=0,carSteer=0;
+function saveGame(){try{localStorage.setItem('alquerias-save-v1',JSON.stringify({money,reputation,missionStep,clockHour,player:{x:player.position.x,z:player.position.z},car:{x:car.position.x,z:car.position.z,rotation:car.rotation.y}}));}catch(e){}}
+function loadGame(){try{const data=JSON.parse(localStorage.getItem('alquerias-save-v1')||'null');if(!data)return;money=Number.isFinite(data.money)?data.money:money;reputation=Number.isFinite(data.reputation)?data.reputation:reputation;missionStep=THREE.MathUtils.clamp(Number(data.missionStep)||0,0,3);clockHour=Number.isFinite(data.clockHour)?data.clockHour:clockHour;if(data.player){player.position.x=THREE.MathUtils.clamp(Number(data.player.x)||0,-190,190);player.position.z=THREE.MathUtils.clamp(Number(data.player.z)||0,-190,175)}if(data.car){car.position.x=THREE.MathUtils.clamp(Number(data.car.x)||16,-190,190);car.position.z=THREE.MathUtils.clamp(Number(data.car.z)||13,-190,175);car.rotation.y=Number(data.car.rotation)||0}}catch(e){}}
+loadGame();
 const prompt=document.getElementById('prompt'),toast=document.getElementById('toast');
 function say(text){toast.textContent=text;toast.classList.remove('hidden');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.add('hidden'),3200)}
-function updateMission(){const title=document.getElementById('missionTitle'),desc=document.getElementById('missionText'),bar=document.getElementById('progressBar');if(missionStep===0){title.textContent='Descubre Alquerías';desc.textContent='Pasea hasta la Plaza Alejo Molina y conoce el centro del pueblo.';bar.style.width='0%'}else if(missionStep===1){title.textContent='Visita San Juan Bautista';desc.textContent='Acércate a la iglesia parroquial y descubre su historia.';bar.style.width='35%'}else if(missionStep===2){title.textContent='Un paseo por la huerta';desc.textContent='Sigue el camino hasta los campos de cítricos.';bar.style.width='70%'}else{title.textContent='Primer día completado';desc.textContent='Ya conoces algunos rincones de Alquerías. Sigue explorando.';bar.style.width='100%'}}
-function setStats(){document.getElementById('money').textContent=money;document.getElementById('rep').textContent=reputation}
+function updateMission(){saveGame();const title=document.getElementById('missionTitle'),desc=document.getElementById('missionText'),bar=document.getElementById('progressBar');if(missionStep===0){title.textContent='Descubre Alquerías';desc.textContent='Pasea hasta la Plaza Alejo Molina y conoce el centro del pueblo.';bar.style.width='0%'}else if(missionStep===1){title.textContent='Visita San Juan Bautista';desc.textContent='Acércate a la iglesia parroquial y descubre su historia.';bar.style.width='35%'}else if(missionStep===2){title.textContent='Un paseo por la huerta';desc.textContent='Sigue el camino hasta los campos de cítricos.';bar.style.width='70%'}else{title.textContent='Primer día completado';desc.textContent='Ya conoces algunos rincones de Alquerías. Sigue explorando.';bar.style.width='100%'}}
+function setStats(){document.getElementById('money').textContent=money;document.getElementById('rep').textContent=reputation;saveGame()}
 function nearestLandmark(){let best=null,dist=Infinity;for(const l of landmarks){const d=Math.hypot(player.position.x-l.x,player.position.z-l.z);if(d<dist){dist=d;best=l}}return dist<5?best:null}
 function interact(){
  if(Math.hypot(player.position.x-car.position.x,player.position.z-car.position.z)<5){
@@ -279,7 +282,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPointer
 addEventListener('pointerup',()=>dragging=false);
 addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointer)*.004;lastPointer=e.clientX}});
 function setNight(){clockHour=clockHour<18?21:9;applyTime()}
-function applyTime(){const night=clockHour>=19||clockHour<6;scene.background.setHex(night?0x18283a:0x9bb7ad);scene.fog.color.setHex(night?0x263646:0x9bb7ad);sun.intensity=night?.28:2.7;hemi.intensity=night?.55:1.7;streetLights.forEach(light=>light.intensity=night?2.2:0);document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
+function applyTime(){saveGame();const night=clockHour>=19||clockHour<6;scene.background.setHex(night?0x18283a:0x9bb7ad);scene.fog.color.setHex(night?0x263646:0x9bb7ad);sun.intensity=night?.28:2.7;hemi.intensity=night?.55:1.7;streetLights.forEach(light=>light.intensity=night?2.2:0);document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
 document.getElementById('timeBtn').onclick=setNight;
 document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel').classList.remove('hidden');
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
@@ -303,6 +306,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
    const cx=THREE.MathUtils.clamp(nx,-190,190),cz=THREE.MathUtils.clamp(nz,-190,175);
    if(!blocked(cx,car.position.z,.9))car.position.x=cx;else carSpeed*=-.2;
    if(!blocked(car.position.x,cz,.9))car.position.z=cz;else carSpeed*=-.2;
+   if(Math.abs(carSpeed)>.2)saveGame();
    wheels.forEach(w=>{w.rotation.x+=carSpeed*dt*1.8});
    const target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*10,6.2,car.position.z+Math.cos(car.rotation.y)*10);
    camera.position.lerp(target,.09);camera.lookAt(car.position.x,1.1,car.position.z);
@@ -310,7 +314,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   }else{
 
   const side=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
-  if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-190,190),cz=THREE.MathUtils.clamp(nz,-190,175);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
+  if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-190,190),cz=THREE.MathUtils.clamp(nz,-190,175);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;saveGame();player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
   else{for(const limb of [armL,armR,legL,legR])limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,8,dt)}
   const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*9,5.3,player.position.z+Math.cos(yaw)*9);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.2,player.position.z);
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
@@ -323,4 +327,5 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  renderer.render(scene,camera);
 }
 camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
+addEventListener('beforeunload',saveGame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
