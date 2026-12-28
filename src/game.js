@@ -303,9 +303,15 @@ async function loadRealBuildings(){
  const catastroFootprints=await catastroPromise;
  const useCatastro=catastroFootprints.length>0;
  const osmRoadIndex=data.elements.filter(el=>el.tags?.highway&&Array.isArray(el.geometry)).map(el=>el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320})));
- const osmPoiIndex=data.elements.filter(el=>el.type==='node'&&(el.tags?.shop||el.tags?.amenity||el.tags?.office)).map(el=>({
-  x:(el.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(el.lat-osmOrigin.lat)*111320,tags:el.tags
- }));
+ const osmPoiIndex=data.elements.filter(el=>{
+  const amenity=String(el.tags?.amenity||'');
+  return !!(el.tags?.shop||el.tags?.office||['bank','restaurant','cafe','pharmacy','post_office','optician'].includes(amenity));
+ }).map(el=>{
+  let lat=el.lat,lon=el.lon;
+  if(Array.isArray(el.geometry)&&el.geometry.length){lat=el.geometry.reduce((a,p)=>a+p.lat,0)/el.geometry.length;lon=el.geometry.reduce((a,p)=>a+p.lon,0)/el.geometry.length}
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+  return {x:(lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(lat-osmOrigin.lat)*111320,tags:el.tags};
+ }).filter(Boolean);
  const osmBuildingIndex=data.elements.filter(el=>el.tags?.building&&Array.isArray(el.geometry)).map(el=>{
   const points=el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320}));
   const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
