@@ -130,6 +130,7 @@ planeUVs(huertaGround.geometry,pbr.dirt.userData.tileSize);
 // Se proyectan desde coordenadas geográficas a metros locales; no se generan
 // parcelas ficticias. Si el servicio no responde, el juego sigue funcionando.
 const osmOrigin={lat:38.01458,lon:-1.03661};
+let hasSavedPlayerPosition=false;
 const mapModel={roads:[],buildings:[],areas:[],places:[]};
 const MAP_EXTENT={minX:-862.81,maxX:823.39,minZ:-599.77,maxZ:604.67};
 const PNOA_TILES={zoom:17,minCol:65155,maxCol:65161,minRow:50549,maxRow:50553};
@@ -668,6 +669,7 @@ async function loadRealBuildings(){
    texturedBox(.48,.09,.09,brick,towerX,towerBase+towerH+.62,cz);
    addSolid(cx,cz,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
    landmarks.push({name:'Parroquia San Juan Bautista',x:cx,z:cz,desc:'Parroquia de San Juan Bautista, junto a la Plaza Alejo Molina.'});
+   if(!hasSavedPlayerPosition){player.position.set(cxBuilding,0,maxZ+12);yaw=0;}
   }
   const roofShape=new THREE.Shape();pts.forEach((p,i)=>i?roofShape.lineTo(p.x,-p.z):roofShape.moveTo(p.x,-p.z));roofShape.closePath();
   const roofGeo=new THREE.ShapeGeometry(roofShape);roofGeo.rotateX(-Math.PI/2);
@@ -765,7 +767,7 @@ let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reput
 let driving=false,carSpeed=0,carSteer=0;
 let lastSaveAt=0;
 function saveGame(force=false){if(!force&&Date.now()-lastSaveAt<1000)return;lastSaveAt=Date.now();try{localStorage.setItem('alquerias-save-v1',JSON.stringify({money,reputation,missionStep,clockHour,player:{x:player.position.x,z:player.position.z},car:{x:car.position.x,z:car.position.z,rotation:car.rotation.y}}));}catch(e){}}
-function loadGame(){try{const data=JSON.parse(localStorage.getItem('alquerias-save-v1')||'null');if(!data)return;money=Number.isFinite(data.money)?data.money:money;reputation=Number.isFinite(data.reputation)?data.reputation:reputation;missionStep=THREE.MathUtils.clamp(Number(data.missionStep)||0,0,3);clockHour=Number.isFinite(data.clockHour)?data.clockHour:clockHour;if(data.player){player.position.x=THREE.MathUtils.clamp(Number(data.player.x)||0,-190,190);player.position.z=THREE.MathUtils.clamp(Number(data.player.z)||0,-190,175)}if(data.car){car.position.x=THREE.MathUtils.clamp(Number(data.car.x)||16,-190,190);car.position.z=THREE.MathUtils.clamp(Number(data.car.z)||13,-190,175);car.rotation.y=Number(data.car.rotation)||0}}catch(e){}}
+function loadGame(){try{const data=JSON.parse(localStorage.getItem('alquerias-save-v1')||'null');if(!data)return;money=Number.isFinite(data.money)?data.money:money;reputation=Number.isFinite(data.reputation)?data.reputation:reputation;missionStep=THREE.MathUtils.clamp(Number(data.missionStep)||0,0,3);clockHour=Number.isFinite(data.clockHour)?data.clockHour:clockHour;if(data.player){hasSavedPlayerPosition=true;player.position.x=THREE.MathUtils.clamp(Number(data.player.x)||0,-840,840);player.position.z=THREE.MathUtils.clamp(Number(data.player.z)||0,-640,640)}if(data.car){car.position.x=THREE.MathUtils.clamp(Number(data.car.x)||16,-840,840);car.position.z=THREE.MathUtils.clamp(Number(data.car.z)||13,-640,640);car.rotation.y=Number(data.car.rotation)||0}}catch(e){}}
 loadGame();
 const prompt=document.getElementById('prompt'),toast=document.getElementById('toast');
 function say(text){toast.textContent=text;toast.classList.remove('hidden');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.add('hidden'),3200)}
@@ -833,7 +835,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
    if(!blocked(car.position.x,cz,.9))car.position.z=cz;else carSpeed*=-.2;
    if(Math.abs(carSpeed)>.2)saveGame();
    wheels.forEach(w=>{w.rotation.x+=carSpeed*dt*1.8});
-   const target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*10,6.2,car.position.z+Math.cos(car.rotation.y)*10);
+   const target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*7.5,4.6,car.position.z+Math.cos(car.rotation.y)*7.5);
    camera.position.lerp(target,.09);camera.lookAt(car.position.x,1.1,car.position.z);
    prompt.textContent='Pulsa E para bajar del coche';prompt.classList.remove('hidden');
   }else{
@@ -841,7 +843,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const side=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
   if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-840,840),cz=THREE.MathUtils.clamp(nz,-640,640);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;saveGame();player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
   else{for(const limb of [armL,armR,legL,legR])limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,8,dt)}
-  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*9,5.3,player.position.z+Math.cos(yaw)*9);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.2,player.position.z);
+  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*6.8,3.1,player.position.z+Math.cos(yaw)*6.8);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.2,player.position.z);
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
@@ -849,6 +851,6 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
  renderer.render(scene,camera);
 }
-camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
+camera.position.set(-7,3.1,24.8);camera.lookAt(-7,1.2,18);applyTime();setStats();updateMission();requestAnimationFrame(animate);
 addEventListener('beforeunload',()=>saveGame(true));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});drawMap();
