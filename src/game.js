@@ -53,7 +53,7 @@ function plane(w,d,m,x,y,z){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
 function roofHouse(x,z,w,d,h,color=0xa85d43){const m=mat(color,.9);const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,1.7,4),m);roof.scale.set(1,.7,d/w);roof.position.set(x,h+.85,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof)}
 const solids=[];
 function addSolid(x,z,w,d){solids.push({x,z,hw:w/2,hd:d/2})}
-function blocked(x,z,r=.48){return solids.some(s=>Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r)}
+function blocked(x,z,r=.48){const obstacles=driving?solids.slice(0,-1):solids;return obstacles.some(s=>Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r)}
 
 // Ground and the huerta beyond the village
 plane(520,520,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
