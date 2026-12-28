@@ -238,12 +238,20 @@ addSolid(16,13,3,5);
 // Game state, missions and interactions
 const keys={};const touch={forward:false,back:false,left:false,right:false};
 let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
+let driving=false,carSpeed=0,carSteer=0;
 const prompt=document.getElementById('prompt'),toast=document.getElementById('toast');
 function say(text){toast.textContent=text;toast.classList.remove('hidden');clearTimeout(say.timer);say.timer=setTimeout(()=>toast.classList.add('hidden'),3200)}
 function updateMission(){const title=document.getElementById('missionTitle'),desc=document.getElementById('missionText'),bar=document.getElementById('progressBar');if(missionStep===0){title.textContent='Descubre Alquerías';desc.textContent='Pasea hasta la Plaza Alejo Molina y conoce el centro del pueblo.';bar.style.width='0%'}else if(missionStep===1){title.textContent='Visita San Juan Bautista';desc.textContent='Acércate a la iglesia parroquial y descubre su historia.';bar.style.width='35%'}else if(missionStep===2){title.textContent='Un paseo por la huerta';desc.textContent='Sigue el camino hasta los campos de cítricos.';bar.style.width='70%'}else{title.textContent='Primer día completado';desc.textContent='Ya conoces algunos rincones de Alquerías. Sigue explorando.';bar.style.width='100%'}}
 function setStats(){document.getElementById('money').textContent=money;document.getElementById('rep').textContent=reputation}
 function nearestLandmark(){let best=null,dist=Infinity;for(const l of landmarks){const d=Math.hypot(player.position.x-l.x,player.position.z-l.z);if(d<dist){dist=d;best=l}}return dist<5?best:null}
-function interact(){const l=nearestLandmark();if(l){say(l.desc);if(l.name==='Plaza Alejo Molina'&&missionStep===0){missionStep=1;reputation++;updateMission();setStats()}else if(l.name==='Iglesia de San Juan Bautista'&&missionStep===1){missionStep=2;reputation++;updateMission();setStats()}else if(l.name==='La huerta murciana'&&missionStep===2){missionStep=3;money+=50;reputation++;updateMission();setStats();say('¡Paseo completado! Has encontrado 50 € en una pequeña recompensa de exploración.')}return}if(Math.hypot(player.position.x-car.position.x,player.position.z-car.position.z)<3){say('Este coche está aparcado. La conducción llegará en una próxima actualización.');return}say('No hay nadie cerca con quien hablar. Sigue explorando el pueblo.')}
+function interact(){
+ if(Math.hypot(player.position.x-car.position.x,player.position.z-car.position.z)<5){
+  if(!driving){driving=true;player.visible=false;carSpeed=0;say('Has subido al coche. Usa W/S para acelerar y frenar, A/D para girar. Pulsa E para bajar.');}
+  else{driving=false;player.visible=true;player.position.set(car.position.x+3,0,car.position.z);yaw=car.rotation.y;say('Has bajado del coche.');}
+  return;
+ }
+ if(driving){driving=false;player.visible=true;player.position.set(car.position.x+3,0,car.position.z);say('Has bajado del coche.');return;}
+ const l=nearestLandmark();if(l){say(l.desc);if(l.name==='Plaza Alejo Molina'&&missionStep===0){missionStep=1;reputation++;updateMission();setStats()}else if(l.name==='Iglesia de San Juan Bautista'&&missionStep===1){missionStep=2;reputation++;updateMission();setStats()}else if(l.name==='La huerta murciana'&&missionStep===2){missionStep=3;money+=50;reputation++;updateMission();setStats();say('¡Paseo completado! Has encontrado 50 € en una pequeña recompensa de exploración.')}return}say('No hay nadie cerca con quien hablar. Sigue explorando el pueblo.')}
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e'&&started)interact()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.getElementById('touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();if(started)interact()});
@@ -265,11 +273,29 @@ let lastTime=0;
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;
  if(started){
   const forward=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
+  if(driving){
+   const throttle=(keys.w||keys.arrowup||touch.forward?1:0)-(keys.s||keys.arrowdown||touch.back?1:0);
+   const steer=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
+   carSpeed=THREE.MathUtils.damp(carSpeed,throttle*17,throttle?2.2:3.8,dt);
+   carSteer=THREE.MathUtils.damp(carSteer,steer,.18,dt);
+   car.rotation.y-=carSteer*dt*Math.min(Math.abs(carSpeed)*.075,.85)*Math.sign(carSpeed||1);
+   const nx=car.position.x+Math.sin(car.rotation.y)*carSpeed*dt;
+   const nz=car.position.z-Math.cos(car.rotation.y)*carSpeed*dt;
+   const cx=THREE.MathUtils.clamp(nx,-190,190),cz=THREE.MathUtils.clamp(nz,-190,175);
+   if(!blocked(cx,car.position.z,.9))car.position.x=cx;else carSpeed*=-.2;
+   if(!blocked(car.position.x,cz,.9))car.position.z=cz;else carSpeed*=-.2;
+   wheels.forEach(w=>{w.rotation.x+=carSpeed*dt*1.8});
+   const target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*10,6.2,car.position.z+Math.cos(car.rotation.y)*10);
+   camera.position.lerp(target,.09);camera.lookAt(car.position.x,1.1,car.position.z);
+   prompt.textContent='Pulsa E para bajar del coche';prompt.classList.remove('hidden');
+  }else{
+
   const side=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
   if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-190,190),cz=THREE.MathUtils.clamp(nz,-190,175);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
   else{for(const limb of [armL,armR,legL,legR])limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,8,dt)}
   const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*9,5.3,player.position.z+Math.cos(yaw)*9);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.2,player.position.z);
-  const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else prompt.classList.add('hidden');
+  const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
+  }
  }
  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;w.g.rotation.y=Math.sin(w.phase*.55)*.6;w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35)});
  landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
