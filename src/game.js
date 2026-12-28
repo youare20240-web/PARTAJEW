@@ -200,7 +200,7 @@ async function loadPnoaOrthophoto(){
    const image=new Image();image.crossOrigin='anonymous';
    image.onload=()=>{ctx.drawImage(image,(col-minCol)*256,(row-minRow)*256,256,256);resolve(true)};
    image.onerror=()=>resolve(false);
-   image.src='https://www.ign.es/wmts/pnoa-ma?request=getTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&format=image/jpeg&tilematrixset=GoogleMapsCompatible&tilematrix='+zoom+'&tilerow='+row+'&tilecol='+col;
+   image.src='https://www.ign.es/wmts/pnoa-ma?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX='+zoom+'&TILEROW='+row+'&TILECOL='+col;
   }));
  }
  const results=await Promise.all(tasks);
@@ -271,7 +271,7 @@ async function loadRealBuildings(){
  let data=null;
  for(const endpoint of endpoints){
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),28000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:controller.signal});
    clearTimeout(timer);
    if(!response.ok)continue;
@@ -300,6 +300,7 @@ async function loadRealBuildings(){
  }
  const catastroFootprints=await catastroPromise;
  const useCatastro=catastroFootprints.length>0;
+ const osmRoadIndex=data.elements.filter(el=>el.tags?.highway&&Array.isArray(el.geometry)).map(el=>el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320})));
  const osmBuildingIndex=data.elements.filter(el=>el.tags?.building&&Array.isArray(el.geometry)).map(el=>{
   const points=el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320}));
   const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
@@ -320,7 +321,16 @@ async function loadRealBuildings(){
   let edge=null;
   for(let i=0;i<ring.length;i++){
    const a=ring[i],b=ring[(i+1)%ring.length],len=Math.hypot(b.x-a.x,b.z-a.z);
-   if(!edge||len>edge.len)edge={a,b,len};
+   if(len<4)continue;
+   const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
+   let roadDistance=999;
+   for(const road of osmRoadIndex)for(let k=0;k<road.length-1;k++){
+    const p=road[k],q=road[k+1],dx=q.x-p.x,dz=q.z-p.z,l2=dx*dx+dz*dz||1;
+    const t=THREE.MathUtils.clamp(((mx-p.x)*dx+(mz-p.z)*dz)/l2,0,1);
+    roadDistance=Math.min(roadDistance,Math.hypot(mx-(p.x+t*dx),mz-(p.z+t*dz)));
+   }
+   const score=roadDistance-len*.035;
+   if(!edge||score<edge.score)edge={a,b,len,score};
   }
   if(!edge||edge.len<4)return;
   const dx=(edge.b.x-edge.a.x)/edge.len,dz=(edge.b.z-edge.a.z)/edge.len;
@@ -381,7 +391,9 @@ async function loadRealBuildings(){
  if(useCatastro){
   const roofColors=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
   for(const item of catastroFootprints){
-   const tags=nearbyBuildingTags(item.points),taggedFloors=parseInt(tags['building:levels']||'',10);
+   const tags=nearbyBuildingTags(item.points);
+   if(String(tags.building||'').toLowerCase()==='church'||tags.amenity==='place_of_worship')continue;
+   const taggedFloors=parseInt(tags['building:levels']||'',10);
    const height=Number.isFinite(taggedFloors)?THREE.MathUtils.clamp(taggedFloors*3,3,18):item.height;
    const shape=new THREE.Shape();item.points.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
    const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);worldUVs(geometry,2.4);
