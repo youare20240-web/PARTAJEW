@@ -143,39 +143,69 @@ async function loadRealBuildings(){
   if(way.tags?.highway){
    const kind=way.tags.highway;
    const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8};
-   const width=widths[kind]||3.2,vertices=[],indices=[];
-   for(let i=0;i<pts.length-1;i++){
-    const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-    if(len<.2)continue;
-    const ox=-dz/len*width/2,oz=dx/len*width/2,base=vertices.length/3;
-    vertices.push(a.x+ox,.035,a.z+oz,a.x-ox,.035,a.z-oz,b.x+ox,.035,b.z+oz,b.x-ox,.035,b.z-oz);
-    indices.push(base,base+2,base+1,base+1,base+2,base+3);
-   }
-   if(vertices.length){
-    const roadGeo=new THREE.BufferGeometry();
-    roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
-    const isPath=kind==='footway'||kind==='path';
-    const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:isPath?0xb9b5a8:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464),roughness:.94,side:THREE.DoubleSide}));
-    road.receiveShadow=true;scene.add(road);
-    // Líneas discontinuas discretas solo en carreteras principales.
-    if(kind==='primary'||kind==='secondary'){
-     const dashMat=new THREE.MeshBasicMaterial({color:0xe9e5d7});
-     for(let i=0;i<pts.length-1;i++){
-      const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-      if(len<5)continue;
-      const ux=dx/len,uz=dz/len;
-      for(let d=2;d<len-2;d+=11){
-       const dashLen=Math.min(3.2,len-d-1);
-       const dash= new THREE.Mesh(new THREE.PlaneGeometry(.13,dashLen),dashMat);
-       dash.rotation.x=-Math.PI/2;dash.rotation.z=-Math.atan2(ux,uz);
-       dash.position.set(a.x+ux*(d+dashLen/2),.052,a.z+uz*(d+dashLen/2));
-       scene.add(dash);
-      }
-     }
+   const width=widths[kind]||3.2;
+   // Una sola banda continua por calle: uniones en inglete para evitar
+   // huecos y escalones entre los segmentos de la geometría cartográfica.
+   const clean=pts.filter((p,i)=>i===0||Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z)>.18);
+   if(clean.length<2)continue;
+   const left=[],right=[],vertices=[],indices=[];
+   for(let i=0;i<clean.length;i++){
+    const prev=clean[Math.max(0,i-1)],next=clean[Math.min(clean.length-1,i+1)];
+    let dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
+    dx/=len;dz/=len;
+    const nx=-dz,nz=dx;
+    let mx=nx,mz=nz;
+    if(i>0&&i<clean.length-1){
+     const a=clean[i-1],b=clean[i],c=clean[i+1];
+     const l1=Math.hypot(b.x-a.x,b.z-a.z)||1,l2=Math.hypot(c.x-b.x,c.z-b.z)||1;
+     const n1x=-(b.z-a.z)/l1,n1z=(b.x-a.x)/l1;
+     const n2x=-(c.z-b.z)/l2,n2z=(c.x-b.x)/l2;
+     let bx=n1x+n2x,bz=n1z+n2z,bl=Math.hypot(bx,bz)||1;bx/=bl;bz/=bl;
+     const denom=Math.max(.35,Math.abs(bx*n2x+bz*n2z));
+     const miter=Math.min(width*.9,(width*.5)/denom);
+     mx=bx*miter/(width*.5);mz=bz*miter/(width*.5);
     }
-    roadCount++;
+    left.push({x:clean[i].x+mx*width*.5,z:clean[i].z+mz*width*.5});
+    right.push({x:clean[i].x-mx*width*.5,z:clean[i].z-mz*width*.5});
    }
+   for(let i=0;i<clean.length;i++)vertices.push(left[i].x,.035,left[i].z,right[i].x,.035,right[i].z);
+   for(let i=0;i<clean.length-1;i++){const b=i*2;indices.push(b,b+2,b+1,b+1,b+2,b+3)}
+   const roadGeo=new THREE.BufferGeometry();
+   roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+   roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
+   const isPath=kind==='footway'||kind==='path';
+   const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:isPath?0xb9b5a8:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464),roughness:.94,side:THREE.DoubleSide}));
+   road.receiveShadow=true;scene.add(road);
+   // Bordes discretos y marcas centrales calculadas siguiendo la curva real.
+   if(!isPath&&(kind==='primary'||kind==='secondary'||kind==='tertiary')){
+    const edgeMat=new THREE.MeshBasicMaterial({color:0x9a9b91,transparent:true,opacity:.32});
+    const edgePts=[left,right];
+    for(const edge of edgePts){
+     const eg=new THREE.BufferGeometry(),ev=[];
+     for(let i=0;i<edge.length;i++)ev.push(edge[i].x,.047,edge[i].z);
+     eg.setAttribute('position',new THREE.Float32BufferAttribute(ev,3));
+     eg.setDrawRange(0,edge.length);
+     const line=new THREE.Line(eg,edgeMat);scene.add(line);
+    }
+   }
+   if(kind==='primary'||kind==='secondary'){
+    const dashMat=new THREE.MeshBasicMaterial({color:0xe9e5d7});
+    let travelled=0;
+    for(let i=0;i<clean.length-1;i++){
+     const a=clean[i],b=clean[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+     if(len<.2)continue;
+     const ux=dx/len,uz=dz/len;
+     for(let d=2;d<len-2;d+=11){
+      const dashLen=Math.min(3.2,len-d-1);
+      const dash=new THREE.Mesh(new THREE.PlaneGeometry(.13,dashLen),dashMat);
+      dash.rotation.x=-Math.PI/2;dash.rotation.z=-Math.atan2(ux,uz);
+      dash.position.set(a.x+ux*(d+dashLen/2),.052,a.z+uz*(d+dashLen/2));
+      scene.add(dash);
+     }
+     travelled+=len;
+    }
+   }
+   roadCount++;
    continue;
   }
   if(!way.tags?.building)continue;
