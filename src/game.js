@@ -177,43 +177,72 @@ async function loadRealBuildings(){
   geometry.rotateX(-Math.PI/2);
   const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92}));
   building.castShadow=true;building.receiveShadow=true;scene.add(building);
-  // Detalle de la parroquia basado en la fotografía de Street View aportada:
-  // fachada crema, portada de ladrillo, tres huecos verticales, rosetón y campanario.
+  // Reconstrucción interpretativa de la fachada a partir de la foto Street View
+  // y colocada sobre la huella OSM del edificio, sin inventar su parcela.
   if(isParish){
+   building.material=mat(0xe9dfc8,.9);
    const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
    const minZ=Math.min(...pts.map(p=>p.z)),maxZ=Math.max(...pts.map(p=>p.z));
-   const fw=Math.max(8,Math.min(22,maxX-minX)),fh=Math.max(5,Math.min(10,height));
-   const front=maxZ+.09,base=0;
-   const creamWall=mat(0xe9dfc8,.9),brick=mat(0x9b624b,.92),trim=mat(0xd0b58b,.88),dark=mat(0x28323a,.48);
-   // Front-facing architectural relief; kept within the mapped building footprint.
-   box(fw*.82,.22,.16,trim,(minX+maxX)/2,fh*.92,front);
-   for(const px of [minX+fw*.12,maxX-fw*.12])box(.2,fh*.78,.18,trim,px,fh*.42,front);
-   const doorW=fw*.19,doorH=fh*.55;
-   box(doorW+1,doorH+.7,.13,brick,(minX+maxX)/2,doorH/2+.18,front+.12);
-   box(doorW,.12,.1,dark,(minX+maxX)/2,doorH/2,front+.21);
-   box(doorW,.12,.1,dark,(minX+maxX)/2,doorH+.18,front+.21);
-   box(doorW,.12,.1,dark,(minX+maxX)/2,.18,front+.21);
+   const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+   const width=Math.max(9,Math.min(24,maxX-minX));
+   const facadeHeight=Math.max(7,Math.min(12,height+2));
+   // La portada mira hacia el lado de la plaza (sur en esta vista local).
+   const front=maxZ+.13;
+   const cream=mat(0xe9dfc8,.88),warmCream=mat(0xd9c7a6,.9);
+   const brick=mat(0x986047,.94),brickLight=mat(0xb17a5b,.9);
+   const glass=mat(0x344c5a,.42),shadow=mat(0x202a30,.65),stone=mat(0xc9b18d,.88);
+   // Zócalo y pilastras laterales.
+   box(width*.9,.48,.22,stone,cx,.25,front+.12);
    for(const side of [-1,1]){
-    const wx=(minX+maxX)/2+side*fw*.29;
-    box(fw*.105,fh*.34,.12,brick,wx,fh*.58,front+.1);
-    box(fw*.075,fh*.29,.1,mat(0x416078,.5),wx,fh*.58,front+.18);
-    box(fw*.12,.16,.12,trim,wx,fh*.77,front+.16);
+    const px=cx+side*width*.39;
+    box(.32,facadeHeight*.82,.24,warmCream,px,facadeHeight*.41,front+.12);
+    box(width*.12,.2,.3,stone,px,facadeHeight*.82,front+.16);
    }
-   const rose=new THREE.Mesh(new THREE.TorusGeometry(fw*.055,.11,8,24),brick);
-   rose.position.set((minX+maxX)/2,fh*.87,front+.18);scene.add(rose);
-   const towerX=maxX-fw*.16,towerZ=(minZ+maxZ)/2;
-   box(fw*.25,fh*.75,fw*.23,creamWall,towerX,fh+fh*.36,towerZ);
-   box(fw*.29,.22,fw*.27,brick,towerX,fh+fh*.75,towerZ);
-   box(fw*.25,.18,fw*.23,trim,towerX,fh+fh*.78,towerZ);
-   const bell=new THREE.Mesh(new THREE.TorusGeometry(fw*.045,.1,8,20),dark);
-   bell.position.set(towerX,fh+fh*.48,towerZ+fw*.12);scene.add(bell);
-   const clock=new THREE.Mesh(new THREE.CircleGeometry(fw*.045,24),mat(0xf1ead8));
-   clock.position.set(towerX,fh+fh*.27,towerZ+fw*.12);scene.add(clock);
-   const clockRim=new THREE.Mesh(new THREE.TorusGeometry(fw*.05,.055,8,24),brick);
+   // Portada de ladrillo y puerta oscura.
+   const doorW=width*.2,doorH=facadeHeight*.48;
+   box(doorW+1.15,doorH+.7,.2,brick,cx,doorH/2+.35,front+.2);
+   box(doorW+.58,.18,.24,brickLight,cx,doorH+.64,front+.24);
+   box(doorW,.12,.08,shadow,cx,doorH/2+.05,front+.34);
+   box(doorW-.12,doorH-.12,.08,mat(0x263039,.6),cx,doorH/2+.05,front+.35);
+   // Three tall windows with stone surrounds.
+   for(const side of [-1,1]){
+    const px=cx+side*width*.29,wy=facadeHeight*.61,ww=width*.105,wh=facadeHeight*.29;
+    box(ww+.42,wh+.5,.16,stone,px,wy,front+.22);
+    box(ww,wh,.08,glass,px,wy,front+.32);
+    box(.12,wh,.1,brickLight,px,wy,front+.38);
+    box(ww+.55,.18,.18,stone,px,wy+wh/2+.22,front+.34);
+    box(ww+.35,.16,.18,stone,px,wy-wh/2-.22,front+.34);
+   }
+   const upperY=facadeHeight*.84;
+   const rose=new THREE.Mesh(new THREE.TorusGeometry(width*.055,.12,10,28),brick);
+   rose.position.set(cx,upperY,front+.3);scene.add(rose);
+   const roseGlass=new THREE.Mesh(new THREE.CircleGeometry(width*.048,28),glass);
+   roseGlass.position.set(cx,upperY,front+.28);scene.add(roseGlass);
+   // Curved upper gable and central upper window.
+   const gable=new THREE.Mesh(new THREE.SphereGeometry(width*.27,24,12,0,Math.PI,0,Math.PI/2),cream);
+   gable.scale.set(1,.62,.22);gable.position.set(cx,facadeHeight*.91,front+.02);scene.add(gable);
+   box(width*.28,.14,.18,stone,cx,facadeHeight*.72,front+.25);
+   // Bell tower rises above the right side, with open bell chamber and clock.
+   const towerX=cx+width*.29,towerW=width*.27,towerBase=facadeHeight*.94,towerH=facadeHeight*1.12;
+   box(towerW,towerH,towerW*.82,cream,towerX,towerBase+towerH/2,cz);
+   box(towerW+.28,.24,towerW*.9,brickLight,towerX,towerBase+towerH*.86,cz);
+   box(towerW+.45,.2,towerW*1.02,stone,towerX,towerBase+towerH*.91,cz);
+   // Bell opening and dark bell silhouette.
+   box(towerW*.34,towerH*.2,.06,shadow,towerX,towerBase+towerH*.72,cz+towerW*.43);
+   const bell=new THREE.Mesh(new THREE.SphereGeometry(towerW*.09,14,10),brick);
+   bell.scale.y=1.35;bell.position.set(towerX,towerBase+towerH*.7,cz+towerW*.47);scene.add(bell);
+   const clockY=towerBase+towerH*.48;
+   const clock=new THREE.Mesh(new THREE.CircleGeometry(towerW*.16,28),mat(0xf4eee0,.6));
+   clock.position.set(towerX,clockY,cz+towerW*.43);scene.add(clock);
+   const clockRim=new THREE.Mesh(new THREE.TorusGeometry(towerW*.17,.07,8,28),brick);
    clockRim.position.copy(clock.position);scene.add(clockRim);
-   const cross=box(.08,.75,.08,brick,towerX,fh+fh*.9,towerZ);
-   addSolid((minX+maxX)/2,(minZ+maxZ)/2,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
-   landmarks.push({name:'Parroquia San Juan Bautista',x:(minX+maxX)/2,z:(minZ+maxZ)/2,desc:'Parroquia de San Juan Bautista, junto a la Plaza Alejo Molina.'});
+   box(.055,towerW*.24,.04,shadow,towerX,clockY,cz+towerW*.48);
+   box(towerW*.16,.055,.04,shadow,towerX,clockY,cz+towerW*.48);
+   // Cross above the bell tower.
+   box(.09,.85,.09,brick,towerX,towerBase+towerH+ .45,cz);
+   box(.48,.09,.09,brick,towerX,towerBase+towerH+.62,cz);
+   addSolid(cx,cz,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
+   landmarks.push({name:'Parroquia San Juan Bautista',x:cx,z:cz,desc:'Parroquia de San Juan Bautista, junto a la Plaza Alejo Molina.'});
   }
   const roofShape=new THREE.Shape();
   pts.forEach((p,i)=>i?roofShape.lineTo(p.x,-p.z):roofShape.moveTo(p.x,-p.z));
