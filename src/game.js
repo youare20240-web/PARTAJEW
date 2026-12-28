@@ -208,36 +208,6 @@ box(1.72,.5,.08,mats.glass,0,1.5,-1.1,car);box(1.72,.5,.08,mats.glass,0,1.5,.85,
 const wheels=[];for(const x of [-1.05,1.05])for(const z of [-1.25,1.25]){const w=cyl(.38,.38,.2,mats.pants,x,.42,z,16,car);w.rotation.z=Math.PI/2;wheels.push(w)}
 addSolid(16,13,3,5);
 
-// Light local traffic on the main village avenue.
-const traffic=[];
-function makeTrafficCar(x,z,color,dir,speed){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=dir>0?-Math.PI/2:Math.PI/2;
- const paint=mat(color,.42), glass=mat(0x9ab8bd,.22);
- box(1.9,.68,3.8,paint,0,.72,0,g);
- box(1.58,.62,1.85,glass,0,1.34,-.08,g);
- // Distinct front and rear light clusters with emissive lenses.
- const headlamp=new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd77a,emissiveIntensity:1.7,roughness:.25});
- const tailLamp=new THREE.MeshStandardMaterial({color:0x9e1717,emissive:0xff241c,emissiveIntensity:1.25,roughness:.3});
- for(const side of [-1,1]){
-  box(.42,.16,.07,headlamp,side*.62,.78,-1.94,g);
-  box(.42,.16,.07,tailLamp,side*.62,.78,1.94,g);
- }
- // Mirrors and lower bumpers add readable vehicle proportions.
- for(const side of [-1,1]){
-  box(.2,.12,.28,paint,side*.91,1.2,-.55,g);
- }
- box(1.82,.16,.16,mat(0x303638,.7),0,.43,-1.94,g);
- box(1.82,.16,.16,mat(0x303638,.7),0,.43,1.94,g);
- const rolling=[];
- for(const a of [-1,1])for(const b of [-1.18,1.18]){
-  const wheel=cyl(.32,.32,.18,mats.pants,a*.98,.36,b,14,g);wheel.rotation.z=Math.PI/2;rolling.push(wheel);
- }
- traffic.push({g,dir,speed,rolling,originZ:z});
-}
-makeTrafficCar(-92,-4,0x557c86,1,7.2);
-makeTrafficCar(78,4,0xc17a42,-1,6.1);
-makeTrafficCar(-35,-8,0x687b5b,1,5.2);
-
 // Dynamic weather: a lightweight local rain system that follows the player.
 let weather='clear';
 const rainCount=1250;
