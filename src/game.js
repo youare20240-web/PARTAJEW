@@ -111,8 +111,8 @@ function drawMap(){
 }
 const catastroOrigin={e:672354.488,n:4209251.801};
 async function fetchCatastroFootprints(){
- const bbox='671646,4208706,673064,4209802,EPSG:25830';
- const url='https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&version=2.0.0&request=GetFeature&typenames=BU.BUILDING&bbox='+encodeURIComponent(bbox)+'&srsName=EPSG:25830';
+ const bbox='671646,4208706,673064,4209802';
+ const url='https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&version=2.0.0&request=GetFeature&typenames=BU.BUILDING&bbox='+encodeURIComponent(bbox)+'&srsName=EPSG::25830';
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
  try{
   const response=await fetch(url,{signal:controller.signal,mode:'cors'});
@@ -130,7 +130,7 @@ async function fetchCatastroFootprints(){
    const posLists=Array.from(feature.getElementsByTagNameNS('*','posList'));
    let added=false;
    for(const node of posLists){
-    const nums=node.textContent.trim().split(/\\s+/).map(Number);
+    const nums=node.textContent.trim().split(/\s+/).map(Number);
     if(nums.length<8||nums.length%2)continue;
     const points=[];
     for(let i=0;i<nums.length;i+=2){
