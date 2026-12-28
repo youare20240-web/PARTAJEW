@@ -165,6 +165,7 @@ async function loadRealBuildings(){
  if(!data){console.warn('No se pudieron cargar los datos OSM; el mundo permanece disponible.');return}
  const catastroFootprints=await catastroPromise;
  const useCatastro=catastroFootprints.length>0;
+ let buildingCount=0;
  if(useCatastro){
   const roofColors=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
   for(const item of catastroFootprints){
@@ -185,7 +186,7 @@ async function loadRealBuildings(){
  }
  const palette=[0xe4d8c2,0xd8cbb7,0xe9e1d2,0xcdbda5,0xded3c1];
  const roofPalette=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
- let buildingCount=0,roadCount=0,areaCount=0,treeCount=0,waterCount=0;
+ let roadCount=0,areaCount=0,treeCount=0,waterCount=0;
  const toLocal=p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320});
  const same=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-7;
  function outerRings(element){
