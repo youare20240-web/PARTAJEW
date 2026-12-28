@@ -142,7 +142,7 @@ function drawMap(){
  const W=canvas.width,H=canvas.height,{minX,maxX,minZ,maxZ}=MAP_EXTENT;
  const xy=(x,z)=>({x:(x-minX)/(maxX-minX)*W,y:(z-minZ)/(maxZ-minZ)*H});
  ctx.clearRect(0,0,W,H);if(orthophotoCanvas){ctx.drawImage(orthophotoCanvas,0,0,W,H)}else{ctx.fillStyle='#b8b995';ctx.fillRect(0,0,W,H)}
- const areaColors={orchard:'#81915b',forest:'#5d794e',farmland:'#b2a477',meadow:'#9eaa79',grass:'#879b68',residential:'#c6bca8',industrial:'#aaa99c',commercial:'#c0b49d',parking:'#707574',park:'#71905d',water:'#5a9aa5'};
+ const areaColors={orchard:'#81915b',forest:'#5d794e',farmland:'#b2a477',meadow:'#9eaa79',grass:'#879b68',residential:'#c6bca8',industrial:'#aaa99c',commercial:'#c0b49d',parking:'#707574',paved:'#b99e8d',park:'#71905d',water:'#5a9aa5'};
  for(const area of mapModel.areas){
   if(!area.points?.length)continue;ctx.beginPath();
   area.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
@@ -460,14 +460,14 @@ async function loadRealBuildings(){
   ring.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));
   shape.closePath();
   const paletteByKind={
-   orchard:[0x82905a,0x89965e],vineyard:[0x84945e,0x8d995f],allotments:[0x879967,0x91a16e],forest:[0x506f49,0x5c7a4e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
+   orchard:[0x82905a,0x89965e],vineyard:[0x84945e,0x8d995f],allotments:[0x879967,0x91a16e],paved:[0xa17f6b,0xb08e79],forest:[0x506f49,0x5c7a4e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
    grass:[0x78915c,0x819961],residential:[0xa69b83,0xada18d],industrial:[0x8a8980,0x939187],
    commercial:[0xa69b8a,0xaaa08f],parking:[0x6c706f,0x777b79],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
   };
   const colors=paletteByKind[kind]||paletteByKind.grass;
   const isField=['orchard','vineyard','allotments','farmland'].includes(kind);
-  const material=isField?clonePbrMaterial(pbr.dirt):kind==='parking'?clonePbrMaterial(pbr.asphalt):new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0});
-  material.transparent=orthophotoLoaded;material.opacity=orthophotoLoaded?(kind==='water'?.55:.2):1;material.depthWrite=!orthophotoLoaded;material.side=THREE.DoubleSide;
+  const material=isField?clonePbrMaterial(pbr.dirt):(kind==='parking'?clonePbrMaterial(pbr.asphalt):kind==='paved'?clonePbrMaterial(pbr.pavers):new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0}));
+  material.transparent=orthophotoLoaded;material.opacity=orthophotoLoaded?(kind==='water'?.55:(kind==='paved'||kind==='parking'?.86:.2)):1;material.depthWrite=!orthophotoLoaded;material.side=THREE.DoubleSide;
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);worldUVs(geo,material.userData.tileSize||2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
   mapModel.areas.push({points:ring,kind,color:colors[Math.abs(seed)%colors.length],mesh});
@@ -527,6 +527,12 @@ async function loadRealBuildings(){
   if(tags.name&&(tags.amenity||tags.shop||tags.public_transport))mapModel.places.push({x:cx,z:cz,name:String(tags.name),kind:tags.shop?'shop':tags.amenity||'place'});
   if(isRoad){
    const kind=tags.highway;
+   const isClosed=pts.length>=4&&Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].z-pts[pts.length-1].z)<.5;
+   if(isClosed&&(tags.area==='yes'||kind==='pedestrian')){
+    addMappedArea(pts,'paved',Number(element.id)||0);
+    if(tags.name)mapModel.places.push({x:cx,z:cz,name:String(tags.name),kind:'plaza'});
+    continue;
+   }
    const widths={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,unclassified:5,residential:4.6,living_street:3.8,service:3.2,track:2.7,footway:1.25,path:1.1,cycleway:1.8,pedestrian:4};
    const explicitWidth=parseFloat(String(tags.width||'').replace('m',''));
    const width=Number.isFinite(explicitWidth)?THREE.MathUtils.clamp(explicitWidth,1.2,18):widths[kind]||3.2;
