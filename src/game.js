@@ -323,8 +323,12 @@ function makeWalker(x,z,i){
  const g=new THREE.Group();scene.add(g);
  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.7,4,8),clothing[i%clothing.length]);b.position.y=.9;g.add(b);
  const h=new THREE.Mesh(new THREE.SphereGeometry(.21,12,10),mats.skin);h.position.y=1.55;g.add(h);
- const legs=[];for(const side of [-1,1]){const leg=box(.15,.5,.17,mats.pants,side*.12,.25,0,g);legs.push(leg)}
- walkers.push({g,legs,origin:new THREE.Vector3(x,0,z),phase:i*1.8,speed:.45+(i%3)*.12});
+ const legs=[],arms=[];
+ for(const side of [-1,1]){
+  const leg=box(.15,.5,.17,mats.pants,side*.12,.25,0,g);legs.push(leg);
+  const arm=box(.13,.48,.14,clothing[i%clothing.length],side*.25,1.02,0,g);arms.push(arm);
+ }
+ walkers.push({g,legs,arms,body:b,head:h,origin:new THREE.Vector3(x,0,z),phase:i*1.8,speed:.45+(i%3)*.12});
 }
 for(let i=0;i<10;i++)makeWalker(-26+(i%5)*13,-4+Math.floor(i/5)*19,i);
 
@@ -473,7 +477,17 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  }
  if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
  traffic.forEach(t=>{t.g.position.x+=t.dir*t.speed*dt;if(t.g.position.x>112)t.g.position.x=-112;if(t.g.position.x< -112)t.g.position.x=112;t.rolling.forEach(w=>w.rotation.x+=t.speed*dt*2.1)});
- walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;w.g.rotation.y=Math.sin(w.phase*.55)*.6;w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35)});
+ walkers.forEach(w=>{
+  w.phase+=dt*w.speed;
+  w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;
+  w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;
+  w.g.rotation.y=Math.sin(w.phase*.55)*.6;
+  const stride=Math.sin(w.phase*2.2);
+  w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35);
+  w.arms.forEach((arm,i)=>arm.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.28);
+  w.body.position.y=.9+Math.abs(stride)*.035;
+  w.head.position.y=1.55+Math.abs(stride)*.045;
+ });
  landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
  fountainWater.position.y=.68+Math.sin(now*.002)*.025;
 riverRipples.forEach(r=>{
