@@ -250,14 +250,7 @@ function cropBed(x,z,w=8,d=12){
  }
 }
 cropBed(-178,104,10,14);cropBed(-160,91,9,12);cropBed(177,111,12,14);cropBed(157,151,10,12);
-function greenhouse(x,z,w=12,d=18){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- const glass=new THREE.MeshStandardMaterial({color:0xb8d4c7,transparent:true,opacity:.32,roughness:.22,metalness:.08});
- box(w,.18,d,mats.wood,0,.1,0,g);
- for(const xx of [-w/2,w/2]){const rib=new THREE.Mesh(new THREE.CylinderGeometry(w/2,w/2,d,16,1,true,0,Math.PI),glass);rib.rotation.x=Math.PI/2;rib.position.set(0,w/2+.1,0);rib.scale.set(1,.72,1);rib.castShadow=false;g.add(rib);box(.1,w*.72,.12,metalGrey,xx*.92,w*.36,0,g)}
- for(let z0=-d/2+2;z0<d/2;z0+=3)box(w-.5,.05,.05,metalGrey,0,.2,z0,g);
-}
-greenhouse(-178,145,12,20);greenhouse(178,88,14,22);
+// No se añaden invernaderos sin una parcela real identificada.
 function irrigationWheel(x,z){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  cyl(.09,.09,2.1,metalGrey,0,1.05,0,10,g);
@@ -293,187 +286,16 @@ for(const x of [-190,-105,105,190]){
 // Additional small public-space details.
 function bollard(x,z){cyl(.12,.16,.85,metalGrey,x,.42,z,10);cyl(.13,.13,.12,mats.gold,x,.88,z,10)}
 for(const [x,z] of [[-36,-4],[-34,-4],[-32,-4],[34,31],[36,31],[38,31]])bollard(x,z);
-function wallFountain(x,z){
- box(3.2,2.6,.5,ruralStone,x,1.3,z);
- box(2.3,.35,.6,mats.water,x,2.65,z-.1);
- cyl(.15,.15,.65,mats.gold,x,2.95,z-.3,12);
-}
-wallFountain(45,48);
 const ruralLandmarks=[
  {name:'Caminos de la huerta',x:-158,z:119,desc:'Los caminos rurales conectan los campos de cultivo, las acequias y las parcelas de cítricos.'},
- {name:'Almacén agrícola',x:-165,z:132,desc:'Un pequeño almacén de aperos y herramientas para las tareas de la huerta.'},
- {name:'Invernaderos',x:178,z:88,desc:'Una zona de cultivo protegido entre caminos y parcelas agrícolas.'},
  {name:'Acequia',x:78,z:133,desc:'El agua de riego recorre las acequias que ayudan a mantener los cultivos de la huerta.'}
 ];
 for(const l of ruralLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
 landmarks.push(...ruralLandmarks);
 
 
-/* EXPANSIÓN URBANA: servicios, ocio y vida de barrio */
-function publicBuilding(x,z,w,d,h,wall,accent,sign){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(w,h,d,mat(wall,.9),0,h/2,0,g);
- box(w+.5,.4,d+.5,mat(0x9a5942),0,h+.2,0,g);
- box(w*.72,.55,.2,mat(accent,.75),0,h*.72,-d/2-.12,g);
- for(let i=0;i<Math.max(2,Math.floor(w/4));i++){
-  const xx=-w*.34+i*(w*.68/(Math.max(2,Math.floor(w/4))-1));
-  box(1.25,1.65,.12,mats.glass,xx,h*.43,-d/2-.13,g);
-  box(1.42,.12,.18,mats.white,xx,h*.43-.88,-d/2-.18,g);
- }
- box(1.7,2.7,.18,mats.wood,0,1.35,-d/2-.14,g);
- box(w*.45,.09,.65,mats.wood,0,h*.56,-d/2-.42,g);
- const plaque=box(w*.58,.55,.12,mat(0xf0e5c9),0,h*.86,-d/2-.15,g);
- plaque.userData.label=sign;
- addSolid(x,z,w+2,d+2);
- return g;
-}
-publicBuilding(-218,-65,24,17,8,0xe3d5bc,0x557c61,'CENTRO EDUCATIVO');
-publicBuilding(218,-65,22,17,7.5,0xe8ddc8,0x6a8b9b,'CENTRO DE SALUD');
-publicBuilding(-218,12,23,18,7.5,0xd9c7a8,0xa46b47,'CENTRO SOCIAL');
-publicBuilding(218,118,25,18,8,0xe7d9bd,0x8c6847,'MERCADO');
-publicBuilding(-218,118,20,16,7,0xe5d6bd,0x547b55,'TALLER');
-function busStop(x,z,rot=0){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
- box(5,.16,1.8,mats.sidewalk,0,.08,0,g);
- for(const xx of [-2.2,2.2])box(.12,2.5,.12,metalGrey,xx,1.25,0,g);
- box(4.8,.14,1.8,mats.wood,0,2.5,0,g);
- box(4.4,1.2,.08,mats.glass,0,1.35,-.75,g);
- box(2.2,.45,.12,mat(0x416f79),0,2.15,-.82,g);
- box(2.2,.12,.12,mats.wood,0,.85,0,g);
-}
-busStop(-190,-42,.2);busStop(190,72,-.3);
-function playground(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(25,.18,19,mat(0xc9b58e),0,.09,0,g);
- box(7,.12,5,mat(0x4c9ba5),0,.2,0,g);
- for(const [xx,zz] of [[-9,-6],[9,-6],[-9,6],[9,6]]){cyl(.12,.12,2.3,mat(0x477849),xx,1.15,zz,8,g);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),mats.leaf);crown.position.set(xx,2.6,zz);g.add(crown)}
- for(const xx of [-3,3]){box(.12,2.5,.12,mats.wood,xx,1.25,-5,g)}
- box(6,.12,.12,mats.wood,0,2.5,-5,g);
- box(3,.18,1.2,mats.wood,0,1.1,5,g);
-}
-playground(-184,35);playground(185,-12);
-function workshop(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(19,6,14,mat(0xb9ad91),0,3,0,g);box(19.5,.35,14.5,mats.roof,0,6.18,0,g);
- box(7,3.8,.2,mat(0x56605b),0,1.9,-7.12,g);
- for(const xx of [-3.1,3.1])box(.12,3.8,.25,mats.gold,xx,1.9,-7.25,g);
- box(2.4,1.6,.18,mats.glass,6,3,-7.12,g);
- addSolid(x,z,21,16);
-}
-workshop(185,153);
-function petrolStation(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(25,.16,20,mat(0x777b70),0,.08,0,g);
- box(12,.25,8,mats.white,0,4.2,0,g);
- for(const xx of [-5,5])box(.25,4,.25,mats.gold,xx,2,0,g);
- box(12,.22,8,mat(0xb45d43),0,4.35,0,g);
- for(const xx of [-7,7]){box(1.1,2.5,1.1,mat(0x426e83),xx,1.25,-2,g);box(.8,.35,.08,mats.white,xx,2.2,-2.58,g)}
- addSolid(x,z,27,22);
-}
-petrolStation(-184,-155);
-function parkArea(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(42,.16,30,mat(0x6e8b59),0,.08,0,g);
- for(let i=0;i<12;i++){
-  const xx=-17+(i%4)*11,zz=-10+Math.floor(i/4)*10;
-  cyl(.18,.24,2.8,mats.wood,xx,1.4,zz,8,g);
-  const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,10,8),mats.leaf);crown.position.set(xx,3.7,zz);crown.scale.y=.8;g.add(crown);
- }
- for(let i=-1;i<=1;i++)box(3,.12,.18,mats.wood,i*5,.7,9,g);
- cyl(2.5,2.5,.22,mats.stone,0,.25,-2,24,g);
- cyl(1.9,1.9,.12,mats.water,0,.42,-2,24,g);
-}
-parkArea(0,177);
-const civicLandmarks=[
- {name:'Centro educativo',x:-218,z:-65,desc:'Un espacio de aprendizaje y encuentro para el vecindario.'},
- {name:'Centro de salud',x:218,z:-65,desc:'Equipamiento sanitario del municipio.'},
- {name:'Centro social',x:-218,z:12,desc:'Un lugar de actividades y reuniones vecinales.'},
- {name:'Mercado',x:218,z:118,desc:'Zona comercial para la vida cotidiana del pueblo.'},
- {name:'Taller mecánico',x:185,z:153,desc:'Un taller para reparar y mantener vehículos.'},
- {name:'Gasolinera',x:-184,z:-155,desc:'Punto de servicio junto a los caminos de salida.'},
- {name:'Parque municipal',x:0,z:177,desc:'Zona verde con árboles, bancos y una pequeña fuente.'},
- {name:'Paradas de autobús',x:-190,z:-42,desc:'Parada de transporte público del barrio.'}
-];
-for(const l of civicLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
-landmarks.push(...civicLandmarks);
-
-
-// PATRIMONIO REAL DE ALQUERÍAS
-// Modelos interpretativos de lugares documentados de la pedanía.
-// La colocación es orientativa dentro del mapa de juego, no un levantamiento catastral.
-function heritageManor(x,z,opts={}){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- const width=opts.width||16, depth=opts.depth||12, height=opts.height||7;
- const wall=mat(opts.wall||0xd8c6a7,.94), trim=mat(opts.trim||0xf0e4cf,.9);
- box(width,height,depth,wall,0,height/2,0,g);
- box(width+.5,.28,depth+.5,mats.roof,0,height+.14,0,g);
- // Cornice, entrance, wooden door and framed windows.
- box(width+.35,.22,.28,trim,0,height-.35,-depth/2-.13,g);
- box(2.1,3.2,.22,mats.wood,0,1.6,-depth/2-.15,g);
- box(2.35,.18,.35,mats.stone,0,3.25,-depth/2-.2,g);
- for(const side of [-1,1]){
-  const wx=side*width*.27;
-  box(1.45,1.8,.14,mats.glass,wx,height*.62,-depth/2-.14,g);
-  for(const dx of [-.82,.82])box(.13,2,.12,mats.wood,wx+dx,height*.62,-depth/2-.22,g);
-  box(1.7,.14,.16,mats.wood,wx,height*.62+1,-depth/2-.22,g);
-  box(1.7,.14,.16,mats.wood,wx,height*.62-1,-depth/2-.22,g);
-  box(1.65,.12,.4,mats.stone,wx,height*.62-1.08,-depth/2-.25,g);
- }
- if(opts.tower){
-  const tx=width*.32;
-  box(5.2,height+4,5.2,wall,tx,(height+4)/2,depth*.18,g);
-  box(5.5,.3,5.5,mats.roof,tx,height+4.15,depth*.18,g);
-  for(const yy of [height*.55,height+2.2]){
-   box(1.1,1.6,.15,mats.glass,tx,yy,depth*.18-2.66,g);
-  }
-  const cap=new THREE.Mesh(new THREE.ConeGeometry(3.9,3.2,4),mats.roof);
-  cap.position.set(tx,height+6,depth*.18);cap.castShadow=true;g.add(cap);
- }
- if(opts.patio){
-  box(width+5,.18,2.4,mats.stone,0,.09,depth/2+2,g);
-  for(const xx of [-width*.35,width*.35]){cyl(.18,.18,2.8,trim,xx,1.4,depth/2+2,g)}
- }
- addSolid(x,z,width+8,depth+8);
- return g;
-}
-function heritageMarker(name,x,z,desc){
- const marker=new THREE.Mesh(new THREE.TorusGeometry(1.2,.1,8,24),new THREE.MeshBasicMaterial({color:0xe9c77e}));
- marker.rotation.x=Math.PI/2;marker.position.set(x,.22,z);scene.add(marker);
- landmarks.push({name,x,z,desc,marker});
-}
-// Casa Torre Miralles — casa histórica con volumen de torre.
-heritageManor(54,58,{width:17,depth:13,height:7.5,wall:0xd9c7a8,tower:true,patio:true});
-heritageMarker('Casa Torre Miralles',54,58,'Casa Torre Miralles es uno de los inmuebles históricos destacados de Alquerías. Su modelo recrea el carácter de una casa tradicional con torre.');
-// Casa Grande — gran vivienda tradicional de la pedanía.
-heritageManor(-78,124,{width:21,depth:15,height:8,wall:0xe0d2b9,patio:true});
-heritageMarker('Casa Grande',-78,124,'Casa Grande forma parte del patrimonio histórico señalado entre los lugares de interés de Alquerías.');
-// Casa Almodóvar — vivienda histórica con fachada y patio.
-heritageManor(78,116,{width:18,depth:14,height:7.5,wall:0xd8c2a2,patio:true});
-heritageMarker('Casa Almodóvar',78,116,'Casa Almodóvar es otro de los edificios históricos reconocidos en Alquerías.');
-// Ermita de la Virgen de la Oliva — pequeña ermita huertana azul y blanca.
-{
- const g=new THREE.Group();scene.add(g);g.position.set(151,168,0);
- const blue=mat(0x668da0,.9),white=mat(0xf0eee2,.9);
- box(13,6.2,10,blue,0,3.1,0,g);
- box(13.4,.3,10.4,mats.roof,0,6.25,0,g);
- box(7,2.3,.22,white,0,7.35,-5.05,g);
- const ped=new THREE.Mesh(new THREE.ConeGeometry(4.5,2.1,3),white);
- ped.rotation.y=Math.PI/2;ped.position.set(0,7.9,-5.1);g.add(ped);
- box(2,3.5,.2,mat(0x79583b),0,1.75,-5.12,g);
- const arch=new THREE.Mesh(new THREE.TorusGeometry(1.2,.12,8,20,Math.PI),white);
- arch.position.set(0,3.8,-5.22);arch.rotation.z=Math.PI;g.add(arch);
- cyl(.55,.55,.12,white,0,5.2,-5.18,20,g);
- box(2.4,.2,.3,white,0,6.5,-5.18,g);
- for(const xx of [-4.3,4.3])box(.16,5.4,.18,white,xx,2.7,-5.16,g);
- addSolid(151,168,19,17);
-}
-heritageMarker('Ermita de la Virgen de la Oliva',151,168,'La ermita de la Virgen de la Oliva está ligada a la huerta de Alquerías y a la tradicional romería de La Candelaria.');
-// El paseo del Segura recibe vegetación de ribera y pequeñas zonas de descanso.
-for(let i=0;i<18;i++){
- const x=-138+i*16;
- roadsideTree(x,-107,.68+(i%3)*.08);
-}
-for(const [x,z] of [[-90,-108],[-30,-108],[35,-108],[95,-108]])roadsideBench(x,z,.1);
+// No se colocan equipamientos urbanos ficticios. Se añadirán cuando su
+// ubicación esté confirmada en cartografía o fuentes municipales.
 
 // Player character
 const player=new THREE.Group();scene.add(player);
