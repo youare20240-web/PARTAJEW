@@ -350,23 +350,34 @@ document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel'
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
 document.getElementById('helpBtn').onclick=()=>document.getElementById('helpPanel').classList.remove('hidden');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('helpPanel').classList.add('hidden');
-// Minimal intro: centered logo for four seconds, with a short spoken welcome.
+// Minimal intro and welcome narration. Some browsers require a user gesture before audio.
 const introScreen=document.getElementById('intro');
+let welcomeHasStarted=false;
+let welcomeAttempted=false;
 function playWelcomeVoice(){
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)||welcomeHasStarted)return;
  window.speechSynthesis.cancel();
- const welcome=new SpeechSynthesisUtterance('Bienvenido a Alquerías. Descubre la vida en la huerta.');
+ const welcome=new SpeechSynthesisUtterance('¡Bienvenido a Alquerías!');
  welcome.lang='es-ES';
- welcome.rate=1.02;
+ welcome.rate=.92;
  welcome.pitch=1;
  const voices=window.speechSynthesis.getVoices();
  const spanishVoice=voices.find(v=>/^es(-|_)/i.test(v.lang)&&/Spain|España|Peninsular/i.test(v.name))||voices.find(v=>/^es(-|_)/i.test(v.lang));
  if(spanishVoice)welcome.voice=spanishVoice;
+ welcome.onstart=()=>{welcomeHasStarted=true;};
+ welcome.onerror=()=>{welcomeAttempted=false;};
+ welcomeAttempted=true;
  window.speechSynthesis.speak(welcome);
- // Stop the welcome narration after approximately three seconds.
- window.setTimeout(()=>window.speechSynthesis.cancel(),3000);
 }
 window.setTimeout(playWelcomeVoice,250);
+// Retry on the first real user interaction in case the browser blocked autoplay.
+function unlockWelcomeVoice(){
+ if(!welcomeHasStarted)playWelcomeVoice();
+ window.removeEventListener('pointerdown',unlockWelcomeVoice);
+ window.removeEventListener('keydown',unlockWelcomeVoice);
+}
+window.addEventListener('pointerdown',unlockWelcomeVoice,{once:true});
+window.addEventListener('keydown',unlockWelcomeVoice,{once:true});
 window.setTimeout(()=>{started=true;introScreen.classList.add('out');},4000);
 
 // Animation loop
