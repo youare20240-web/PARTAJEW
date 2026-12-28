@@ -61,6 +61,16 @@ for(let i=-5;i<=5;i++){plane(520,1.2,mat(0x718457),0,-.12,i*37)}
 // River Segura at the northern edge of the playable area
 const river = new THREE.Mesh(new THREE.PlaneGeometry(330,25),mats.water);
 river.rotation.x=-Math.PI/2;river.rotation.z=-.055;river.position.set(0,-.02,-132);scene.add(river);
+// Subtle animated reflections on the existing river surface (no extra structures).
+const riverRipples=[];
+for(let i=0;i<9;i++){
+ const rippleMat=new THREE.MeshBasicMaterial({color:0xc2e2dc,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});
+ const ripple=new THREE.Mesh(new THREE.TorusGeometry(.8,.025,5,28),rippleMat);
+ ripple.rotation.x=-Math.PI/2;
+ ripple.position.set(-125+i*31,.006,-132+Math.sin(i*1.7)*6);
+ ripple.userData.phase=i*.72;
+ scene.add(ripple);riverRipples.push(ripple);
+}
 for(let i=0;i<36;i++){const x=-160+i*9;const reed=cyl(.035,.05,1.1,mats.green,x,.45,-116+(i%3)*1.5,6);reed.rotation.z=(i%2?.2:-.2)}
 // Main roads and village streets
 plane(220,16,mats.asphalt,0,.005,0);
@@ -466,6 +476,12 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  walkers.forEach(w=>{w.phase+=dt*w.speed;w.g.position.x=w.origin.x+Math.sin(w.phase*.55)*2.1;w.g.position.z=w.origin.z+Math.cos(w.phase*.6)*1.5;w.g.rotation.y=Math.sin(w.phase*.55)*.6;w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(w.phase*2.2+i*Math.PI)*.35)});
  landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
  fountainWater.position.y=.68+Math.sin(now*.002)*.025;
+riverRipples.forEach(r=>{
+ const pulse=(now*.00045+r.userData.phase)%(Math.PI*2);
+ const scale=.65+(Math.sin(pulse)+1)*.48;
+ r.scale.setScalar(scale);
+ r.material.opacity=.08+(Math.sin(pulse)+1)*.09;
+});
  renderer.render(scene,camera);
 }
 camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
