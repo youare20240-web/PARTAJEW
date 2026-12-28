@@ -170,10 +170,51 @@ async function loadRealBuildings(){
   const levels=parseFloat(way.tags?.['building:levels']);
   const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):5.5;
   const hash=String(way.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  const tags=way.tags||{};
+  const churchText=String(tags.name||tags['name:es']||'').toLowerCase();
+  const isParish=tags.building==='church'||tags.amenity==='place_of_worship'||churchText.includes('san juan bautista');
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
   geometry.rotateX(-Math.PI/2);
   const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:palette[hash%palette.length],roughness:.92}));
   building.castShadow=true;building.receiveShadow=true;scene.add(building);
+  // Detalle de la parroquia basado en la fotografía de Street View aportada:
+  // fachada crema, portada de ladrillo, tres huecos verticales, rosetón y campanario.
+  if(isParish){
+   const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
+   const minZ=Math.min(...pts.map(p=>p.z)),maxZ=Math.max(...pts.map(p=>p.z));
+   const fw=Math.max(8,Math.min(22,maxX-minX)),fh=Math.max(5,Math.min(10,height));
+   const front=maxZ+.09,base=0;
+   const creamWall=mat(0xe9dfc8,.9),brick=mat(0x9b624b,.92),trim=mat(0xd0b58b,.88),dark=mat(0x28323a,.48);
+   // Front-facing architectural relief; kept within the mapped building footprint.
+   box(fw*.82,.22,.16,trim,(minX+maxX)/2,fh*.92,front);
+   for(const px of [minX+fw*.12,maxX-fw*.12])box(.2,fh*.78,.18,trim,px,fh*.42,front);
+   const doorW=fw*.19,doorH=fh*.55;
+   box(doorW+1,doorH+.7,.13,brick,(minX+maxX)/2,doorH/2+.18,front+.12);
+   box(doorW,.12,.1,dark,(minX+maxX)/2,doorH/2,front+.21);
+   box(doorW,.12,.1,dark,(minX+maxX)/2,doorH+.18,front+.21);
+   box(doorW,.12,.1,dark,(minX+maxX)/2,.18,front+.21);
+   for(const side of [-1,1]){
+    const wx=(minX+maxX)/2+side*fw*.29;
+    box(fw*.105,fh*.34,.12,brick,wx,fh*.58,front+.1);
+    box(fw*.075,fh*.29,.1,mat(0x416078,.5),wx,fh*.58,front+.18);
+    box(fw*.12,.16,.12,trim,wx,fh*.77,front+.16);
+   }
+   const rose=new THREE.Mesh(new THREE.TorusGeometry(fw*.055,.11,8,24),brick);
+   rose.position.set((minX+maxX)/2,fh*.87,front+.18);scene.add(rose);
+   const towerX=maxX-fw*.16,towerZ=(minZ+maxZ)/2;
+   box(fw*.25,fh*.75,fw*.23,creamWall,towerX,fh+fh*.36,towerZ);
+   box(fw*.29,.22,fw*.27,brick,towerX,fh+fh*.75,towerZ);
+   box(fw*.25,.18,fw*.23,trim,towerX,fh+fh*.78,towerZ);
+   const bell=new THREE.Mesh(new THREE.TorusGeometry(fw*.045,.1,8,20),dark);
+   bell.position.set(towerX,fh+fh*.48,towerZ+fw*.12);scene.add(bell);
+   const clock=new THREE.Mesh(new THREE.CircleGeometry(fw*.045,24),mat(0xf1ead8));
+   clock.position.set(towerX,fh+fh*.27,towerZ+fw*.12);scene.add(clock);
+   const clockRim=new THREE.Mesh(new THREE.TorusGeometry(fw*.05,.055,8,24),brick);
+   clockRim.position.copy(clock.position);scene.add(clockRim);
+   const cross=box(.08,.75,.08,brick,towerX,fh+fh*.9,towerZ);
+   addSolid((minX+maxX)/2,(minZ+maxZ)/2,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
+   landmarks.push({name:'Parroquia San Juan Bautista',x:(minX+maxX)/2,z:(minZ+maxZ)/2,desc:'Parroquia de San Juan Bautista, junto a la Plaza Alejo Molina.'});
+  }
   const roofShape=new THREE.Shape();
   pts.forEach((p,i)=>i?roofShape.lineTo(p.x,-p.z):roofShape.moveTo(p.x,-p.z));
   roofShape.closePath();
