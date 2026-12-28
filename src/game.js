@@ -109,6 +109,7 @@ const pbr={
  roof:makePbrMaterial('roof_tiles',{roughness:.93,tileSize:2,normalStrength:.82}),
  plaster:makePbrMaterial('white_plaster_02',{roughness:.94,tileSize:2,normalStrength:.48}),
  concrete:makePbrMaterial('concrete_floor_02',{roughness:.96,tileSize:2,normalStrength:.55}),
+ pavers:makePbrMaterial('pavement_06',{roughness:.93,tileSize:2,normalStrength:.68}),
  dirt:makePbrMaterial('dirt_floor',{roughness:1,tileSize:2,normalStrength:.72}),
  brick:makePbrMaterial('brick_wall_02',{roughness:.96,tileSize:2,normalStrength:.78})
 };
@@ -223,8 +224,8 @@ async function loadPnoaOrthophoto(){
 }
 const catastroOrigin={e:672354.488,n:4209251.801};
 async function fetchCatastroFootprints(){
- const bbox='671646,4208706,673064,4209802,urn:ogc:def:crs:EPSG::25830';
- const url='https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&version=2.0.0&request=GetFeature&typenames=BU.BUILDING&bbox='+encodeURIComponent(bbox)+'&srsName=urn:ogc:def:crs:EPSG::25830';
+ const bbox='671646,4208706,673064,4209802';
+ const url='https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&version=2.0.0&request=GetFeature&typenames=BU.BUILDING&bbox='+encodeURIComponent(bbox)+'&srsName=EPSG::25830';
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
  try{
   const response=await fetch(url,{signal:controller.signal,mode:'cors'});
@@ -393,7 +394,7 @@ async function loadRealBuildings(){
   const roofColors=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
   for(const item of catastroFootprints){
    const tags=nearbyBuildingTags(item.points);
-   if(String(tags.building||'').toLowerCase()==='church'||tags.amenity==='place_of_worship')continue;
+   if(String(tags.building||'').toLowerCase()==='church'||tags.amenity==='place_of_worship'||String(tags.name||tags['name:es']||'').toLowerCase().includes('san juan bautista'))continue;
    const taggedFloors=parseInt(tags['building:levels']||'',10);
    const height=Number.isFinite(taggedFloors)?THREE.MathUtils.clamp(taggedFloors*3,3,18):item.height;
    const shape=new THREE.Shape();item.points.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
@@ -550,7 +551,8 @@ async function loadRealBuildings(){
    const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();worldUVs(roadGeo,30);
    const isPath=['footway','path','pedestrian'].includes(kind),surface=String(tags.surface||'').toLowerCase();
    const roadColor=isPath?0xb9b5a8:(surface.includes('gravel')||surface.includes('unpaved')?0x9b927e:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464));
-   const roadMaterial=isPath?clonePbrMaterial(pbr.concrete):(surface.includes('gravel')||surface.includes('unpaved')?clonePbrMaterial(pbr.dirt):clonePbrMaterial(pbr.asphalt));
+   const isPaved=surface.includes('paving')||surface.includes('sett')||surface.includes('cobble')||kind==='pedestrian';
+   const roadMaterial=isPaved?clonePbrMaterial(pbr.pavers):(isPath?clonePbrMaterial(pbr.concrete):(surface.includes('gravel')||surface.includes('unpaved')?clonePbrMaterial(pbr.dirt):clonePbrMaterial(pbr.asphalt)));
    roadMaterial.color.setHex(0xffffff);roadMaterial.side=THREE.DoubleSide;
    const road=new THREE.Mesh(roadGeo,roadMaterial);
    road.receiveShadow=true;scene.add(road);
