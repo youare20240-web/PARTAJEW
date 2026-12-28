@@ -358,9 +358,11 @@ let welcomeQueued=false;
 function chooseWelcomeVoice(){
  const voices=window.speechSynthesis.getVoices();
  const spanish=voices.filter(v=>/^es(-|_)/i.test(v.lang));
- return spanish.find(v=>/^es-ES/i.test(v.lang)&&/natural|neural| elvira|alvaro|google/i.test(v.name))
+ // Prefer a clearly masculine Spanish voice when the operating system provides one.
+ const male=spanish.find(v=>/male|mascul|hombre|alvaro|jorge|pablo|diego|andres|andrés|raul|raúl/i.test(v.name+' '+(v.voiceURI||'')));
+ return male
+  ||spanish.find(v=>/^es-ES/i.test(v.lang)&&/natural|neural|google/i.test(v.name))
   ||spanish.find(v=>/^es-ES/i.test(v.lang))
-  ||spanish.find(v=>/natural|neural|google/i.test(v.name))
   ||spanish[0]
   ||null;
 }
