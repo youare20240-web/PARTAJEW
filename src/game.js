@@ -109,7 +109,45 @@ function drawMap(){
   ctx.fillStyle='#e64e36';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
  }
 }
+const catastroOrigin={e:672354.488,n:4209251.801};
+async function fetchCatastroFootprints(){
+ const bbox='671646,4208706,673064,4209802,EPSG:25830';
+ const url='https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=WFS&version=2.0.0&request=GetFeature&typenames=BU.BUILDING&bbox='+encodeURIComponent(bbox)+'&srsName=EPSG:25830';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+ try{
+  const response=await fetch(url,{signal:controller.signal,mode:'cors'});
+  if(!response.ok)throw new Error('Catastro HTTP '+response.status);
+  const xml=await response.text();
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw new Error('Respuesta GML no válida');
+  const features=Array.from(doc.getElementsByTagNameNS('*','Building'));
+  const result=[];
+  for(let fi=0;fi<features.length;fi++){
+   const feature=features[fi];
+   const floorNode=feature.getElementsByTagNameNS('*','numberOfFloorsAboveGround')[0];
+   const floors=floorNode?parseInt(floorNode.textContent,10):NaN;
+   const height=Number.isFinite(floors)?THREE.MathUtils.clamp(floors*3,2.8,18):3.7;
+   const posLists=Array.from(feature.getElementsByTagNameNS('*','posList'));
+   let added=false;
+   for(const node of posLists){
+    const nums=node.textContent.trim().split(/\\s+/).map(Number);
+    if(nums.length<8||nums.length%2)continue;
+    const points=[];
+    for(let i=0;i<nums.length;i+=2){
+     const x=nums[i]-catastroOrigin.e,z=catastroOrigin.n-nums[i+1];
+     if(Number.isFinite(x)&&Number.isFinite(z))points.push({x,z});
+    }
+    if(points.length>=4&&Math.abs(points.reduce((a,p)=>a+p.x,0)/points.length)<850&&Math.abs(points.reduce((a,p)=>a+p.z,0)/points.length)<650){
+     result.push({points,height,index:fi});added=true;
+    }
+   }
+   if(!added)continue;
+  }
+  return result;
+ }finally{clearTimeout(timer)}
+}
 async function loadRealBuildings(){
+ const catastroPromise=fetchCatastroFootprints().catch(err=>{console.warn('Catastro no disponible en este navegador; se usará OSM:',err);return []});
  const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
  const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+');node["amenity"]('+south+','+west+','+north+','+east+');node["shop"]('+south+','+west+','+north+','+east+');node["public_transport"]('+south+','+west+','+north+','+east+');node["highway"="bus_stop"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
@@ -125,6 +163,26 @@ async function loadRealBuildings(){
   }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',err)}
  }
  if(!data){console.warn('No se pudieron cargar los datos OSM; el mundo permanece disponible.');return}
+ const catastroFootprints=await catastroPromise;
+ const useCatastro=catastroFootprints.length>0;
+ if(useCatastro){
+  const roofColors=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
+  for(const item of catastroFootprints){
+   const shape=new THREE.Shape();item.points.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
+   const geometry=new THREE.ExtrudeGeometry(shape,{depth:item.height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);
+   const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd9cdb8,roughness:.92}));
+   building.castShadow=true;building.receiveShadow=true;scene.add(building);
+   const roofGeo=new THREE.ShapeGeometry(shape);roofGeo.rotateX(-Math.PI/2);
+   const color=roofColors[(item.index*13)%roofColors.length];
+   const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color,roughness:.96}));
+   roof.position.y=item.height;roof.receiveShadow=true;scene.add(roof);
+   mapModel.buildings.push({points:item.points,color});
+   const xs=item.points.map(p=>p.x),zs=item.points.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+   if(maxX-minX<45&&maxZ-minZ<45)addSolid((minX+maxX)/2,(minZ+maxZ)/2,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
+  }
+  buildingCount+=catastroFootprints.length;
+  console.info('Huellas de edificios del Catastro INSPIRE cargadas:',catastroFootprints.length);
+ }
  const palette=[0xe4d8c2,0xd8cbb7,0xe9e1d2,0xcdbda5,0xded3c1];
  const roofPalette=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
  let buildingCount=0,roadCount=0,areaCount=0,treeCount=0,waterCount=0;
@@ -278,9 +336,10 @@ async function loadRealBuildings(){
    continue;
   }
   if(!tags.building)continue;
+  const buildingType=String(tags.building||'').toLowerCase();
+  if(useCatastro&&!isParish)continue;
   const shape=new THREE.Shape();pts.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
   const rawHeight=parseFloat(tags.height),levels=parseFloat(tags['building:levels']);
-  const buildingType=String(tags.building||'').toLowerCase();
   const fallbackHeight=buildingType==='house'||buildingType==='detached'||buildingType==='semidetached_house'?3.4:buildingType==='church'?9:buildingType==='apartments'||buildingType==='commercial'||buildingType==='retail'?6.2:4.2;
   const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):fallbackHeight;
   const hash=String(element.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
