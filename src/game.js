@@ -139,13 +139,19 @@ async function fetchCatastroFootprints(){
    const floorNode=feature.getElementsByTagNameNS('*','numberOfFloorsAboveGround')[0];
    const floors=floorNode?parseInt(floorNode.textContent,10):NaN;
    const height=Number.isFinite(floors)?THREE.MathUtils.clamp(floors*3,2.8,18):3.7;
-   const posLists=Array.from(feature.getElementsByTagNameNS('*','posList'));
+   const exteriors=Array.from(feature.getElementsByTagNameNS('*','exterior'));
+   const posLists=exteriors.length
+    ?exteriors.flatMap(node=>Array.from(node.getElementsByTagNameNS('*','posList')))
+    :Array.from(feature.getElementsByTagNameNS('*','posList'));
    let added=false;
    for(const node of posLists){
     const nums=node.textContent.trim().split(/\s+/).map(Number);
-    if(nums.length<8||nums.length%2)continue;
+    const rawDim=node.getAttribute('srsDimension')||node.parentElement?.getAttribute('srsDimension')||'2';
+    const parsedDim=parseInt(rawDim,10);
+    const dim=Number.isFinite(parsedDim)&&parsedDim>=2?parsedDim:2;
+    if(nums.length<dim*4||nums.length%dim)continue;
     const points=[];
-    for(let i=0;i<nums.length;i+=2){
+    for(let i=0;i+1<nums.length;i+=dim){
      const x=nums[i]-catastroOrigin.e,z=catastroOrigin.n-nums[i+1];
      if(Number.isFinite(x)&&Number.isFinite(z))points.push({x,z});
     }
