@@ -148,7 +148,7 @@ async function loadPnoaOrthophoto(){
  texture.colorSpace=THREE.SRGBColorSpace;
  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const material=new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:1});
- const groundImage=new THREE.Mesh(new THREE.PlaneGeometry(width/256*152.874, height/256*152.874),material);
+ const groundImage=new THREE.Mesh(new THREE.PlaneGeometry(MAP_EXTENT.maxX-MAP_EXTENT.minX, MAP_EXTENT.maxZ-MAP_EXTENT.minZ),material);
  groundImage.rotation.x=-Math.PI/2;
  groundImage.position.set((MAP_EXTENT.minX+MAP_EXTENT.maxX)/2,-.16,(MAP_EXTENT.minZ+MAP_EXTENT.maxZ)/2);
  groundImage.receiveShadow=true;scene.add(groundImage);
