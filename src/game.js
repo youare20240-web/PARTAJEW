@@ -149,7 +149,7 @@ async function fetchCatastroFootprints(){
 async function loadRealBuildings(){
  const catastroPromise=fetchCatastroFootprints().catch(err=>{console.warn('Catastro no disponible en este navegador; se usará OSM:',err);return []});
  const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
- const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+');node["amenity"]('+south+','+west+','+north+','+east+');node["shop"]('+south+','+west+','+north+','+east+');node["public_transport"]('+south+','+west+','+north+','+east+');node["highway"="bus_stop"]('+south+','+west+','+north+','+east+'););out geom;';
+ const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["amenity"]('+south+','+west+','+north+','+east+');relation["amenity"]('+south+','+west+','+north+','+east+');way["shop"]('+south+','+west+','+north+','+east+');relation["shop"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+');node["amenity"]('+south+','+west+','+north+','+east+');node["shop"]('+south+','+west+','+north+','+east+');node["public_transport"]('+south+','+west+','+north+','+east+');node["highway"="bus_stop"]('+south+','+west+','+north+','+east+'););out geom;';
  const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
  let data=null;
  for(const endpoint of endpoints){
@@ -162,7 +162,25 @@ async function loadRealBuildings(){
    if(Array.isArray(result.elements)){data=result;break}
   }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',err)}
  }
- if(!data){console.warn('No se pudieron cargar los datos OSM; el mundo permanece disponible.');return}
+ if(!data){
+  const fallbackFootprints=await catastroPromise;
+  if(fallbackFootprints.length){
+   const roofColors=[0x9b5b49,0xa96850,0xb7795e,0x8c7669,0xb7a58d,0xc2b39c];
+   for(const item of fallbackFootprints){
+    const shape=new THREE.Shape();item.points.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
+    const geometry=new THREE.ExtrudeGeometry(shape,{depth:item.height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);
+    const building=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xd9cdb8,roughness:.92}));
+    building.castShadow=true;building.receiveShadow=true;scene.add(building);
+    const roofGeo=new THREE.ShapeGeometry(shape);roofGeo.rotateX(-Math.PI/2);
+    const color=roofColors[(item.index*13)%roofColors.length];
+    const roof=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color,roughness:.96}));
+    roof.position.y=item.height;scene.add(roof);mapModel.buildings.push({points:item.points,color});
+   }
+   drawMap();
+  }
+  console.warn('No se pudieron cargar las carreteras OSM; se muestra Catastro si está disponible.');
+  return;
+ }
  const catastroFootprints=await catastroPromise;
  const useCatastro=catastroFootprints.length>0;
  let buildingCount=0;
@@ -332,7 +350,7 @@ async function loadRealBuildings(){
   }
   const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':tags.natural==='wood'?'forest':(tags.waterway==='riverbank'?'water':null));
   if(landKind&&!tags.building){
-   const mappedKind=landKind==='orchard'?'orchard':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
+   const mappedKind=landKind==='orchard'?'orchard':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='forest'?'forest':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
    for(const ring of localRings)addMappedArea(ring,mappedKind,Number(element.id)||0);
    continue;
   }
