@@ -58,54 +58,8 @@ function blocked(x,z,r=.48){const obstacles=driving?solids.slice(0,-1):solids;re
 // Ground and the huerta beyond the village
 plane(520,520,new THREE.MeshStandardMaterial({color:0x8c9b65,roughness:1}),0,-.18,0);
 for(let i=-5;i<=5;i++){plane(520,1.2,mat(0x718457),0,-.12,i*37)}
-// River Segura at the northern edge of the playable area
-const river = new THREE.Mesh(new THREE.PlaneGeometry(330,25),mats.water);
-river.rotation.x=-Math.PI/2;river.rotation.z=-.055;river.position.set(0,-.02,-132);scene.add(river);
-// Subtle animated reflections on the existing river surface (no extra structures).
-const riverRipples=[];
-for(let i=0;i<9;i++){
- const rippleMat=new THREE.MeshBasicMaterial({color:0xc2e2dc,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});
- const ripple=new THREE.Mesh(new THREE.TorusGeometry(.8,.025,5,28),rippleMat);
- ripple.rotation.x=-Math.PI/2;
- ripple.position.set(-125+i*31,.006,-132+Math.sin(i*1.7)*6);
- ripple.userData.phase=i*.72;
- scene.add(ripple);riverRipples.push(ripple);
-}
-for(let i=0;i<36;i++){const x=-160+i*9;const reed=cyl(.035,.05,1.1,mats.green,x,.45,-116+(i%3)*1.5,6);reed.rotation.z=(i%2?.2:-.2)}
 // Las calles del casco urbano se dibujan desde sus trazados OSM reales.
 // Se evita la cuadrícula artificial para respetar curvas, cruces y manzanas.
-
-// Plaza Alejo Molina: central public square
-plane(72,58,new THREE.MeshStandardMaterial({color:0xc4b89d,roughness:1}),0,.015,8);
-for(let x=-32;x<=32;x+=4)for(let z=-18;z<=34;z+=4){if(Math.abs(x)<8&&z<18)continue;const tile=box(3.85,.035,3.85,mat((Math.round(x/4)+Math.round(z/4))%2?0xc8bea7:0xd4c9b2),x,.045,z);tile.receiveShadow=true}
-for(const [x,z] of [[-25,-12],[25,-12],[-25,27],[25,27]]){cyl(.13,.16,2.4,mats.wood,x,1.2,z);const lamp=box(.6,.5,.6,mats.gold,x,2.55,z);const light=new THREE.PointLight(0xffd69a,3,14);light.position.set(x,2.8,z);scene.add(light)}
-// Square fountain
-cyl(4.4,4.4,.48,mats.stone,-22,.25,17,32);
-cyl(3.7,3.7,.18,mats.water,-22,.57,17,32);
-cyl(.45,.65,1.4,mats.gold,-22,1.35,17,20);
-const fountainWater=new THREE.Mesh(new THREE.CircleGeometry(3.65,32),mats.water);fountainWater.rotation.x=-Math.PI/2;fountainWater.position.set(-22,.68,17);scene.add(fountainWater);
-
-// Parish church of San Juan Bautista — recognizable village landmark, stylized reconstruction
-const church=new THREE.Group();scene.add(church);church.position.set(0,0,-34);
-box(25,12,17,mats.cream,0,6,0,church);
-box(25.5,.7,17.5,mats.roof,0,12.25,0,church);
-box(12,9,.7,mats.white,0,7,-8.7,church);
-const pediment=new THREE.Mesh(new THREE.ConeGeometry(8,3,3),mats.white);pediment.rotation.y=Math.PI/2;pediment.position.set(0,13,-8.7);pediment.castShadow=true;church.add(pediment);
-box(3.2,5,.45,mats.wood,0,2.5,-9.12,church);
-const arch=new THREE.Mesh(new THREE.TorusGeometry(1.7,.16,8,24,Math.PI),mats.gold);arch.position.set(0,4.8,-9.35);arch.rotation.z=Math.PI;church.add(arch);
-for(const x of [-7,-3.5,3.5,7]){box(1.05,3.1,.4,mats.glass,x,7,-9.15,church);box(1.3,.14,.5,mats.gold,x,8.65,-9.1,church)}
-// Bell tower
-box(5.2,18,5.2,mats.white,8,17,-2,church);
-box(5.5,.5,5.5,mats.roof,8,26.2,-2,church);
-for(const x of [6.5,9.5])box(.7,3,.18,mats.glass,x,18,-4.7,church);
-for(const z of [-3.5,-.5])box(.18,3,.7,mats.glass,10.7,18,z,church);
-const towerTop=new THREE.Mesh(new THREE.ConeGeometry(3.8,5,4),mats.roof);towerTop.position.set(8,29,-2);towerTop.castShadow=true;church.add(towerTop);
-cyl(.08,.08,3,mats.gold,8,33,-2,8,church);
-// Church clock
-cyl(.82,.82,.22,mats.gold,8,23.5,-4.75,24,church);
-cyl(.67,.67,.24,mats.white,8,23.5,-4.9,24,church);
-box(.06,.48,.05,mats.wood,8,23.7,-5.05,church);box(.38,.06,.05,mats.wood,8.17,23.5,-5.05,church);
-addSolid(0,-34,29,20);
 
 // Las viviendas genéricas se han retirado: solo se añadirán casas cuando
 // su ubicación y huella estén respaldadas por cartografía real.
@@ -235,182 +189,8 @@ async function loadRealBuildings(){
 }
 loadRealBuildings();
 
-// Expanded playable village: residential streets and outer neighbourhood sectors.
-// These are game-design sectors, not official administrative barrio names.
-// No se añaden avenidas rectas inventadas fuera de los trazados cartografiados.
-// No se colocan viviendas inventadas en los bordes del pueblo.
-// Small public sports court on the edge of the residential area.
-const court=new THREE.Group();scene.add(court);court.position.set(132,0,4);
-box(34,.22,22,mat(0x567b62),0,.12,0,court);box(32,.04,20,mat(0xe4dfc9),0,.25,0,court);
-box(32,.035,.16,mat(0xe4dfc9),0,.28,-10,court);box(32,.035,.16,mat(0xe4dfc9),0,.28,10,court);
-box(.16,.035,20,mat(0xe4dfc9),-16,.28,0,court);box(.16,.035,20,mat(0xe4dfc9),16,.28,0,court);
-cyl(.08,.08,1.2,mats.gold,-12,.85,0,8,court);cyl(.08,.08,1.2,mats.gold,12,.85,0,8,court);
-for(const side of [-1,1]){box(2.4,1.5,.16,mat(0xe7e0ca),side*12,2.15,-.55,court);box(.12,1.1,.12,mats.gold,side*12,1.15,-.55,court);cyl(.55,.55,.08,mat(0xe9e1c8),side*12,2.8,-.55,20,court)}
-addSolid(132,4,36,24);
-// Additional planted verges and trees connect the outer streets to the huerta.
-for(const x of [-150,-92,92,150])for(const z of [-55,58,118])roadsideTree(x,z,.85);
 const landmarks=[];
-const outerDistricts=[
- {name:'Zona norte del mapa',x:-105,z:-72,desc:'Explora los caminos y el paisaje de huerta de la zona norte.'},
- {name:'Zona oeste del mapa',x:-140,z:18,desc:'Recorre el sector oeste del mundo de Alquerías.'},
- {name:'Zona este del mapa',x:142,z:42,desc:'Explora el sector este y sus espacios abiertos.'},
- {name:'Zona sur del mapa',x:108,z:104,desc:'Continúa tu recorrido por los caminos y campos del sur.'},
- {name:'Pista deportiva',x:132,z:4,desc:'Un espacio deportivo dentro del mundo del juego.'}
-];
-for(const l of outerDistricts){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xb8d98b}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
-landmarks.push(...outerDistricts);
-
-// Irrigated huerta plots, lemon/orange trees and acequia channels
-function citrusTree(x,z,scale=1,fruit=true){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(scale);
- cyl(.22,.35,2.7,mats.wood,0,1.35,0,9,g);
- for(let i=0;i<5;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,10),i%2?mats.leaf:mats.leaf2);crown.position.set(Math.sin(i*1.8)*.55,2.45+(i%2)*.45,Math.cos(i*1.8)*.55);crown.scale.set(1.1,.78,1);crown.castShadow=true;g.add(crown)}
- if(fruit)for(let i=0;i<8;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(i%2?0xe9a332:0xf0b73d));f.position.set(Math.sin(i*2.4)*.85,2.2+(i%3)*.35,Math.cos(i*2.4)*.85);g.add(f)}
- return g;
-}
-for(let row=0;row<8;row++)for(let col=0;col<13;col++){
- const x=-150+col*13+(row%2)*3,z=65+row*12;
- if(Math.abs(x)<65&&z<90)continue;
- citrusTree(x,z,.72+((row+col)%3)*.08);
-}
-for(let i=0;i<5;i++){const x=-145+i*60;box(1,.15,125,mat(0x6da2a0),x,.015,125)}
-// Orchard dirt lanes
-for(let z=70;z<160;z+=24)plane(270,2,mat(0xb5a078),0,.01,z);
-
-// Río Segura walking path and simple bridge
-plane(300,7,mat(0xc3b89e),0,.03,-112);
-for(const x of [-13,13])box(2.2,1.5,30,mats.stone,x,.75,-131);
-box(31,.65,5.2,mats.stone,0,1.55,-132);
-for(let x=-14;x<=14;x+=4){cyl(.12,.12,1.1,mats.gold,x,2.35,-134,8);cyl(.12,.12,1.1,mats.gold,x,2.35,-130,8)}
-// Landmarks with plaques
-function plaque(x,z,title){const p=new THREE.Group();scene.add(p);box(2.3,1.3,.18,mats.wood,x,1.15,z,p);box(2.05,1.05,.08,mats.gold,x,1.15,z-.12,p);return p}
-const churchPlaque=plaque(-16,-23,'IGLESIA');
-landmarks.push(
- {name:'Iglesia de San Juan Bautista',x:-8,z:-22,desc:'La iglesia parroquial es uno de los lugares históricos más reconocibles de Alquerías.'},
- {name:'Plaza Alejo Molina',x:-22,z:17,desc:'Estás en el corazón del pueblo. Aquí empieza tu recorrido por Alquerías.'},
- {name:'La huerta murciana',x:88,z:92,desc:'Los caminos de la huerta, los cítricos y las acequias forman parte del paisaje de Alquerías.'},
- {name:'Río Segura',x:20,z:-119,desc:'El río Segura discurre al norte de Alquerías, junto al paisaje de la Vega Media.'}
-);
-for(const l of landmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xf0d18a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
-
-// Fine-scale village details: roof tiles, utility poles, street signs and orchard edges.
-const detailMat=mat(0xd9cbb0,.95), ironMat=mat(0x3e4b43,.7);
-function utilityPole(x,z){cyl(.12,.16,7,mats.wood,x,3.5,z,8);box(2.2,.12,.12,ironMat,x,6.65,z);for(const dx of [-.75,0,.75]){cyl(.035,.035,.55,ironMat,x+dx,6.95,z,6)}}
-for(const [x,z] of [[-90,-38],[-90,38],[90,-38],[90,72],[-145,80],[145,80]])utilityPole(x,z);
-// No se colocan señales de calle en posiciones inventadas: se reservarán para ubicaciones verificadas.
-function huertaEdge(x,z){box(5,.18,.18,mats.wood,x,.55,z);for(let dx=-2;dx<=2;dx+=2)cyl(.07,.07,1.1,mats.wood,x+dx,.55,z,8)}
-for(let x=-145;x<150;x+=18){huertaEdge(x,160);huertaEdge(x,62)}
-for(let i=0;i<18;i++){const x=-130+i*15;const post=cyl(.045,.06,1.4,ironMat,x,.7,-102,6);box(.12,.12,.12,mat(0xe8d7a8),x,1.42,-102)}
-
-
-// More village life: benches, street trees, planters, bins and warm public lighting.
 const streetLights=[];
-function streetLamp(x,z){
- const pole=cyl(.075,.11,4.2,mats.wood,x,2.1,z,10);
- const arm=box(.85,.09,.09,mats.gold,x+.36,4.05,z);
- const hood=cyl(.28,.2,.16,mats.gold,x+.72,3.98,z,12);
- const bulb=new THREE.PointLight(0xffd49a,0,13,2);bulb.position.set(x+.72,3.82,z);scene.add(bulb);
- streetLights.push(bulb);
-}
-for(const [x,z] of [[-13,-8],[13,-8],[-13,25],[13,25],[-48,-4],[48,-4],[-48,38],[48,38]])streetLamp(x,z);
-function bench(x,z,rot=0){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
- box(2.4,.16,.55,mats.wood,0,.62,0,g);
- box(2.4,.72,.16,mats.wood,0,1.05,-.2,g);
- for(const sx of [-.9,.9]){box(.14,.62,.14,mats.darkGreen,sx,.31,0,g);box(.14,.62,.14,mats.darkGreen,sx,.31,-.2,g)}
-}
-bench(-8,24,.15);bench(8,24,-.15);bench(-31,5,Math.PI/2);bench(31,5,-Math.PI/2);
-function planter(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(1.7,.48,1.7,mats.terracotta,0,.24,0,g);
- cyl(.55,.7,.1,mats.green,0,.51,0,12,g);
- for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),mats.leaf2);leaf.position.set(Math.sin(i*1.25)*.35,.85+(i%2)*.12,Math.cos(i*1.25)*.35);leaf.scale.set(1,.7,1);g.add(leaf)}
-}
-for(const [x,z] of [[-30,-15],[30,-15],[-30,29],[30,29],[-12,4],[12,4]])planter(x,z);
-function bin(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- cyl(.34,.4,.85,mat(0x536d61),0,.43,0,12,g);
- cyl(.38,.38,.12,mats.darkGreen,0,.91,0,12,g);
- box(.2,.08,.08,mats.gold,0,.93,-.36,g);
-}
-bin(-17,29);bin(17,-13);bin(47,11);
-function roadsideTree(x,z,scale=1){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(scale);
- cyl(.2,.27,2.4,mats.wood,0,1.2,0,9,g);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,12,10),mats.leaf);crown.position.y=2.65;crown.scale.set(1,.82,1);crown.castShadow=true;g.add(crown);
- const crown2=new THREE.Mesh(new THREE.SphereGeometry(.95,10,8),mats.leaf2);crown2.position.set(.65,2.9,.1);g.add(crown2);
-}
-for(const z of [-75,-55,55,75]){roadsideTree(-18,z,.9);roadsideTree(18,z,.9)}
-for(const x of [-105,-85,85,105]){roadsideTree(x,12,1.1);roadsideTree(x,42,.95)}
-// Short white crossing stripes and subtle lane edge markings.
-for(let i=-3;i<=3;i++){box(.72,.025,4.5,mat(0xe4e0d1),i*1.5,.04,-10.7);box(.72,.025,4.5,mat(0xe4e0d1),i*1.5,.04,10.7)}
-for(let z=-80;z<80;z+=8){box(.13,.02,3.1,mat(0xe2dfcf),-1.1,.04,z);box(.13,.02,3.1,mat(0xe2dfcf),1.1,.04,z)}
-
-
-// ALQUERÍAS EXPANSION — huerta, caminos y vida cotidiana.
-// Decorative reconstruction: these extra locations enrich the playable world
-// without claiming survey-level accuracy for individual properties.
-const ruralStone=mat(0xb9ad91,.96), irrigation=mat(0x5d9ba0,.28), cropGreen=mat(0x557c3d,.98);
-const terracottaDark=mat(0x8c4c38,.94), metalGrey=mat(0x56605b,.72), canvasMat=mat(0xd8d0b8,.92);
-// No se añaden cobertizos ni construcciones agrícolas sin una ubicación verificada.
-function acequia(x,z,length,rot=0){
- const g=new THREE.Group();scene.add(g);g.position.set(x,.03,z);g.rotation.y=rot;
- box(.9,.22,length,ruralStone,0,.12,0,g);
- box(.55,.07,length-.3,irrigation,0,.25,0,g);
- for(const side of [-1,1])box(.13,.25,length,ruralStone,side*.39,.25,0,g);
- return g;
-}
-acequia(-151,112,76,Math.PI/2);acequia(-75,145,72,Math.PI/2);
-acequia(78,133,78,Math.PI/2);acequia(151,90,68,0);
-function cropBed(x,z,w=8,d=12){
- box(w,.12,d,mat(0x8d7955),x,.04,z);
- for(let row=-1;row<=1;row++)for(let col=-2;col<=2;col++){
-  const plant=new THREE.Group();scene.add(plant);plant.position.set(x+col*w*.17,.12,z+row*d*.28);
-  cyl(.035,.05,.35,mats.green,0,.17,0,6,plant);
-  for(let n=0;n<3;n++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,7,6),cropGreen);leaf.scale.set(1.5,.35,.65);leaf.position.set((n-1)*.12,.28,(n%2?1:-1)*.1);leaf.rotation.z=(n-1)*.45;plant.add(leaf)}
- }
-}
-cropBed(-178,104,10,14);cropBed(-160,91,9,12);cropBed(177,111,12,14);cropBed(157,151,10,12);
-// No se añaden invernaderos sin una parcela real identificada.
-function irrigationWheel(x,z){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- cyl(.09,.09,2.1,metalGrey,0,1.05,0,10,g);
- const wheel=new THREE.Mesh(new THREE.TorusGeometry(1.05,.075,8,24),metalGrey);wheel.position.set(0,1.9,0);wheel.rotation.y=Math.PI/2;g.add(wheel);
- for(let i=0;i<8;i++){const spoke=box(.06,1.95,.06,metalGrey,0,1.9,0,g);spoke.rotation.z=i*Math.PI/4}
- box(1.6,.1,.1,mats.wood,0,.35,0,g);
-}
-irrigationWheel(-147,126);irrigationWheel(148,145);
-function roadsideBench(x,z,rot=0){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
- for(let i=0;i<4;i++)box(2.2,.12,.16,mats.wood,0,.7,-.24+i*.16,g);
- for(const sx of [-.85,.85]){box(.12,.65,.12,metalGrey,sx,.34,0,g);box(.12,.12,.12,metalGrey,sx,.72,-.16,g)}
-}
-roadsideBench(-122,-108,.2);roadsideBench(118,-108,-.2);roadsideBench(0,151,Math.PI/2);
-// Se eliminan los marcadores de carretera colocados sin referencia cartográfica.
-function orchardRow(x,z,count=9,spacing=5){
- for(let i=0;i<count;i++)citrusTree(x+i*spacing,z+(i%2)*.7,.58+(i%3)*.035,true);
-}
-orchardRow(-190,177,15,5);orchardRow(112,177,15,5);
-orchardRow(-190,190,15,5);orchardRow(112,190,15,5);
-// Low field walls and gates make the transition from streets to farmland legible.
-for(const x of [-190,-105,105,190]){
- box(42,.48,.35,ruralStone,x,.24,198);
- for(let k=-19;k<=19;k+=3)box(.18,.8,.18,mats.wood,x+k,.4,197.7);
- box(4,.12,.18,mats.gold,x,.9,197.7);
-}
-// Additional small public-space details.
-function bollard(x,z){cyl(.12,.16,.85,metalGrey,x,.42,z,10);cyl(.13,.13,.12,mats.gold,x,.88,z,10)}
-for(const [x,z] of [[-36,-4],[-34,-4],[-32,-4],[34,31],[36,31],[38,31]])bollard(x,z);
-const ruralLandmarks=[
- {name:'Caminos de la huerta',x:-158,z:119,desc:'Los caminos rurales conectan los campos de cultivo, las acequias y las parcelas de cítricos.'},
- {name:'Acequia',x:78,z:133,desc:'El agua de riego recorre las acequias que ayudan a mantener los cultivos de la huerta.'}
-];
-for(const l of ruralLandmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,8,22),new THREE.MeshBasicMaterial({color:0x9bc88a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
-landmarks.push(...ruralLandmarks);
-
-
-// No se colocan equipamientos urbanos ficticios. Se añadirán cuando su
-// ubicación esté confirmada en cartografía o fuentes municipales.
 
 // Player character
 const player=new THREE.Group();scene.add(player);
@@ -420,22 +200,6 @@ const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI
 const armL=box(.17,.72,.18,mats.player,-.48,1.13,0,player),armR=box(.17,.72,.18,mats.player,.48,1.13,0,player);
 const legL=box(.21,.62,.23,mats.pants,-.19,.34,0,player),legR=box(.21,.62,.23,mats.pants,.19,.34,0,player);
 player.position.set(-7,0,18);
-
-// People around the plaza
-const walkers=[];
-const clothing=[mat(0x8e5840),mat(0x476c56),mat(0x46647b),mat(0x9a7849),mat(0x765d7e),mat(0xb1a27f)];
-function makeWalker(x,z,i){
- const g=new THREE.Group();scene.add(g);
- const b=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.7,4,8),clothing[i%clothing.length]);b.position.y=.9;g.add(b);
- const h=new THREE.Mesh(new THREE.SphereGeometry(.21,12,10),mats.skin);h.position.y=1.55;g.add(h);
- const legs=[],arms=[];
- for(const side of [-1,1]){
-  const leg=box(.15,.5,.17,mats.pants,side*.12,.25,0,g);legs.push(leg);
-  const arm=box(.13,.48,.14,clothing[i%clothing.length],side*.25,1.02,0,g);arms.push(arm);
- }
- walkers.push({g,legs,arms,body:b,head:h,origin:new THREE.Vector3(x,0,z),phase:i*1.8,speed:.45+(i%3)*.12});
-}
-for(let i=0;i<10;i++)makeWalker(-26+(i%5)*13,-4+Math.floor(i/5)*19,i);
 
 // Small parked town car
 const car=new THREE.Group();scene.add(car);car.position.set(16,0,13);
@@ -606,12 +370,6 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  });
  landmarks.forEach(l=>{l.marker.position.y=.22+Math.sin(now*.002+l.x)*.12;l.marker.rotation.z+=dt*.5});
  fountainWater.position.y=.68+Math.sin(now*.002)*.025;
-riverRipples.forEach(r=>{
- const pulse=(now*.00045+r.userData.phase)%(Math.PI*2);
- const scale=.65+(Math.sin(pulse)+1)*.48;
- r.scale.setScalar(scale);
- r.material.opacity=.08+(Math.sin(pulse)+1)*.09;
-});
  renderer.render(scene,camera);
 }
 camera.position.set(-7,6,28);camera.lookAt(0,1,-12);applyTime();setStats();updateMission();requestAnimationFrame(animate);
