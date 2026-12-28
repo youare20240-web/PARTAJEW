@@ -297,7 +297,7 @@ async function loadRealBuildings(){
   // y colocada sobre la huella OSM del edificio, sin inventar su parcela.
   if(isParish){
    building.material=mat(0xe9dfc8,.9);
-   const cx=cxBuilding,cz=czBuilding;
+   /* Usa el centro de huella calculado para este edificio. */
    const width=Math.max(9,Math.min(24,maxX-minX));
    const facadeHeight=Math.max(7,Math.min(12,height+2));
    // La portada mira hacia el lado de la plaza (sur en esta vista local).
