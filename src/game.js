@@ -100,8 +100,10 @@ const pbr={
  roof:makePbrMaterial('roof_tiles',{roughness:.93,tileSize:2,normalStrength:.82}),
  plaster:makePbrMaterial('white_plaster_02',{roughness:.94,tileSize:2,normalStrength:.48}),
  concrete:makePbrMaterial('concrete_floor_02',{roughness:.96,tileSize:2,normalStrength:.55}),
- dirt:makePbrMaterial('dirt_floor',{roughness:1,tileSize:2,normalStrength:.72})
+ dirt:makePbrMaterial('dirt_floor',{roughness:1,tileSize:2,normalStrength:.72}),
+ brick:makePbrMaterial('brick_wall_02',{roughness:.96,tileSize:2,normalStrength:.78})
 };
+function texturedBox(w,h,d,material,x,y,z,parent=scene,tileSize=2){const mesh=box(w,h,d,material,x,y,z,parent);worldUVs(mesh.geometry,tileSize);return mesh}
 function roofHouse(x,z,w,d,h,color=0xa85d43){const m=mat(color,.9);const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,1.7,4),m);roof.scale.set(1,.7,d/w);roof.position.set(x,h+.85,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof)}
 const solids=[];
 function addSolid(x,z,w,d,kind='building'){solids.push({x,z,hw:w/2,hd:d/2,kind})}
@@ -492,7 +494,7 @@ async function loadRealBuildings(){
    // La portada mira hacia el lado de la plaza (sur en esta vista local).
    const front=maxZ+.13;
    const cream=pbr.plaster.clone(),warmCream=pbr.plaster.clone();cream.color.setHex(0xe9dfc8);warmCream.color.setHex(0xd9c7a6);
-   const brick=mat(0x986047,.94),brickLight=mat(0xb17a5b,.9);
+   const brick=pbr.brick.clone(),brickLight=pbr.brick.clone();
    const glass=mat(0x344c5a,.42),shadow=mat(0x202a30,.65),stone=mat(0xc9b18d,.88);
    // Zócalo y pilastras laterales.
    box(width*.9,.48,.22,stone,cx,.25,front+.12);
@@ -503,8 +505,8 @@ async function loadRealBuildings(){
    }
    // Portada de ladrillo y puerta oscura.
    const doorW=width*.2,doorH=facadeHeight*.48;
-   box(doorW+1.15,doorH+.7,.2,brick,cx,doorH/2+.35,front+.2);
-   box(doorW+.58,.18,.24,brickLight,cx,doorH+.64,front+.24);
+   texturedBox(doorW+1.15,doorH+.7,.2,brick,cx,doorH/2+.35,front+.2);
+   texturedBox(doorW+.58,.18,.24,brickLight,cx,doorH+.64,front+.24);
    box(doorW,.12,.08,shadow,cx,doorH/2+.05,front+.34);
    box(doorW-.12,doorH-.12,.08,mat(0x263039,.6),cx,doorH/2+.05,front+.35);
    // Three tall windows with stone surrounds.
@@ -528,7 +530,7 @@ async function loadRealBuildings(){
    // Bell tower rises above the right side, with open bell chamber and clock.
    const towerX=cx+width*.29,towerW=width*.27,towerBase=facadeHeight*.94,towerH=facadeHeight*1.12;
    box(towerW,towerH,towerW*.82,cream,towerX,towerBase+towerH/2,cz);
-   box(towerW+.28,.24,towerW*.9,brickLight,towerX,towerBase+towerH*.86,cz);
+   texturedBox(towerW+.28,.24,towerW*.9,brickLight,towerX,towerBase+towerH*.86,cz);
    box(towerW+.45,.2,towerW*1.02,stone,towerX,towerBase+towerH*.91,cz);
    // Bell opening and dark bell silhouette.
    box(towerW*.34,towerH*.2,.06,shadow,towerX,towerBase+towerH*.72,cz+towerW*.43);
@@ -542,8 +544,8 @@ async function loadRealBuildings(){
    box(.055,towerW*.24,.04,shadow,towerX,clockY,cz+towerW*.48);
    box(towerW*.16,.055,.04,shadow,towerX,clockY,cz+towerW*.48);
    // Cross above the bell tower.
-   box(.09,.85,.09,brick,towerX,towerBase+towerH+ .45,cz);
-   box(.48,.09,.09,brick,towerX,towerBase+towerH+.62,cz);
+   texturedBox(.09,.85,.09,brick,towerX,towerBase+towerH+ .45,cz);
+   texturedBox(.48,.09,.09,brick,towerX,towerBase+towerH+.62,cz);
    addSolid(cx,cz,Math.max(1,maxX-minX),Math.max(1,maxZ-minZ));
    landmarks.push({name:'Parroquia San Juan Bautista',x:cx,z:cz,desc:'Parroquia de San Juan Bautista, junto a la Plaza Alejo Molina.'});
   }
