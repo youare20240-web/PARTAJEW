@@ -107,42 +107,8 @@ cyl(.67,.67,.24,mats.white,8,23.5,-4.9,24,church);
 box(.06,.48,.05,mats.wood,8,23.7,-5.05,church);box(.38,.06,.05,mats.wood,8.17,23.5,-5.05,church);
 addSolid(0,-34,29,20);
 
-// Houses, local shops and small streets
-function house(x,z,w=10,d=9,h=7,color=0xe0d1b7){
- const wall=mat(color,.92),g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(w,h,d,wall,0,h/2,0,g);box(w+.35,.35,d+.35,mats.roof,0,h+.17,0,g);
- box(1.7,2.8,.22,mats.wood,0,1.4,-d/2-.13,g);
- box(.12,2.25,.08,mats.gold,.58,1.4,-d/2-.27,g);
- box(1.95,.16,.35,mats.stone,0,2.95,-d/2-.2,g);
- for(const side of [-1,1]){
-  const wx=side*w*.29;
-  box(1.3,1.5,.18,mats.glass,wx,h*.57,-d/2-.14,g);
-  box(1.48,.13,.24,mats.wood,wx,h*.57-.82,-d/2-.2,g);
-  box(.16,1.72,.16,mats.wood,wx-0.82,h*.57,-d/2-.24,g);
-  box(.16,1.72,.16,mats.wood,wx+0.82,h*.57,-d/2-.24,g);
-  box(1.55,.14,.18,mats.wood,wx,h*.57+.86,-d/2-.23,g);
-  box(1.55,.14,.18,mats.wood,wx,h*.57-.86,-d/2-.23,g);
-  box(.42,.12,.32,mats.terracotta,wx,h*.57-.98,-d/2-.32,g);
- }
- box(w*.32,.16,.75,mats.wood,0,h*.66,-d/2-.35,g);
- const chimney=box(.85,1.25,.85,mats.terracotta,w*.28,h+.72,d*.18,g);
- box(1.05,.14,1.05,mats.stone,w*.28,h+1.38,d*.18,g);
- for(const bx of [-w*.32,w*.32]){box(.18,.75,.18,mats.wood,bx,.55,-d/2-.38,g)}
- addSolid(x,z,w+1,d+1);
- return g;
-}
-house(-28,-28,13,9,7,0xe5d6bd);house(28,-29,12,10,8,0xd5c4a4);
-house(-42,2,12,10,7,0xe0c6a9);house(42,4,12,10,8,0xe8ddc8);
-house(-38,35,13,11,7,0xd9c5a6);house(38,35,13,11,8,0xe4d9c4);
-house(-18,48,11,10,7,0xe9d9c0);house(18,49,11,10,7,0xd9c2a2);
-house(-80,-5,14,12,7,0xe5d5b9);house(82,30,14,12,8,0xd9c6a7);
-function shop(x,z,labelColor=0x9c5b42){
- house(x,z,9,8,5,0xe8d8bc);
- box(5.5,2.1,.2,mat(0x5c4938),x,1.8,z-4.1);
- box(6,.38,.35,mat(labelColor),x,3.2,z-4.1);
- for(let i=0;i<3;i++)box(.8,.8,.25,mat([0x77915a,0xc28b4d,0x9d5c4b][i]),x-1.6+i*1.6,1.2,z-4.28);
-}
-shop(-52,-22,0x9d6644);shop(53,-22,0x577a55);shop(-57,23,0xa46d46);shop(58,23,0x597c64);
+// Las viviendas genéricas se han retirado: solo se añadirán casas cuando
+// su ubicación y huella estén respaldadas por cartografía real.
 
 // Expanded playable village: residential streets and outer neighbourhood sectors.
 // These are game-design sectors, not official administrative barrio names.
@@ -150,15 +116,7 @@ function districtRoadX(x){plane(11,205,mats.asphalt,x,.012,4);box(1.7,.16,205,ma
 function districtRoadZ(z){plane(285,11,mats.asphalt,0,.012,z);box(285,.16,1.6,mats.sidewalk,0,.08,z-6.3);box(285,.16,1.6,mats.sidewalk,0,.08,z+6.3);for(let x=-135;x<140;x+=12)box(3.8,.02,.16,mat(0xd8d4c6),x,.04,z)}
 for(const x of [-118,118])districtRoadX(x);
 for(const z of [-82,88])districtRoadZ(z);
-// Houses distributed across the north, south, east and west edges of the town.
-const outerHomes=[
- [-145,-72,12,10,7,0xe4d5bb],[-128,-72,11,10,7,0xd7c3a2],[-103,-72,12,10,8,0xe9dcc6],
- [102,-72,12,10,7,0xe1cfb1],[128,-72,13,10,8,0xe9dcc7],[147,-72,11,10,7,0xd9c4a4],
- [-145,105,12,10,7,0xe8d8bd],[-127,105,11,10,8,0xd9c5a6],[-102,105,12,10,7,0xe4d4b8],
- [102,105,12,10,7,0xe5d6bd],[128,105,13,10,8,0xd8c4a4],[147,105,11,10,7,0xe9ddc9],
- [-145,18,11,10,7,0xdcc8aa],[-128,18,12,10,8,0xe9dcc8],[105,42,12,10,7,0xe2d1b3],[130,42,12,10,8,0xd9c5a8]
-];
-for(const h of outerHomes)house(...h);
+// No se colocan viviendas inventadas en los bordes del pueblo.
 // Small public sports court on the edge of the residential area.
 const court=new THREE.Group();scene.add(court);court.position.set(132,0,4);
 box(34,.22,22,mat(0x567b62),0,.12,0,court);box(32,.04,20,mat(0xe4dfc9),0,.25,0,court);
