@@ -460,11 +460,11 @@ async function loadRealBuildings(){
   const paletteByKind={
    orchard:[0x82905a,0x89965e],vineyard:[0x84945e,0x8d995f],allotments:[0x879967,0x91a16e],forest:[0x506f49,0x5c7a4e],farmland:[0x9d936c,0xa79a70],meadow:[0x8b9b66,0x93a16e],
    grass:[0x78915c,0x819961],residential:[0xa69b83,0xada18d],industrial:[0x8a8980,0x939187],
-   commercial:[0xa69b8a,0xaaa08f],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
+   commercial:[0xa69b8a,0xaaa08f],parking:[0x6c706f,0x777b79],park:[0x6f8d59,0x789561],water:[0x4e8d9a,0x5798a3]
   };
   const colors=paletteByKind[kind]||paletteByKind.grass;
   const isField=['orchard','vineyard','allotments','farmland'].includes(kind);
-  const material=(isField?clonePbrMaterial(pbr.dirt):new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0}));
+  const material=isField?clonePbrMaterial(pbr.dirt):kind==='parking'?clonePbrMaterial(pbr.asphalt):new THREE.MeshStandardMaterial({color:colors[Math.abs(seed)%colors.length],roughness:kind==='water'?.28:.98,metalness:kind==='water'?.08:0});
   material.transparent=orthophotoLoaded;material.opacity=orthophotoLoaded?(kind==='water'?.55:.2):1;material.depthWrite=!orthophotoLoaded;material.side=THREE.DoubleSide;
   const geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);worldUVs(geo,material.userData.tileSize||2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.y=kind==='water'?.012:-.135;mesh.receiveShadow=true;scene.add(mesh);
@@ -551,7 +551,7 @@ async function loadRealBuildings(){
    const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();worldUVs(roadGeo,30);
    const isPath=['footway','path','pedestrian'].includes(kind),surface=String(tags.surface||'').toLowerCase();
    const roadColor=isPath?0xb9b5a8:(surface.includes('gravel')||surface.includes('unpaved')?0x9b927e:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464));
-   const isPaved=surface.includes('paving')||surface.includes('sett')||surface.includes('cobble')||kind==='pedestrian';
+   const isPaved=surface.includes('paving')||surface.includes('sett')||surface.includes('cobble')||kind==='pedestrian'||(kind==='footway'&&!surface);
    const roadMaterial=isPaved?clonePbrMaterial(pbr.pavers):(isPath?clonePbrMaterial(pbr.concrete):(surface.includes('gravel')||surface.includes('unpaved')?clonePbrMaterial(pbr.dirt):clonePbrMaterial(pbr.asphalt)));
    roadMaterial.color.setHex(0xffffff);roadMaterial.side=THREE.DoubleSide;
    const road=new THREE.Mesh(roadGeo,roadMaterial);
@@ -582,10 +582,29 @@ async function loadRealBuildings(){
    mapModel.roads.push({points:pts,name:String(tags.name||''),kind:'water'});
    waterCount++;continue;
   }
-  const landKind=tags.landuse||tags.leisure||(tags.natural==='water'?'water':tags.natural==='wood'?'forest':(tags.waterway==='riverbank'?'water':null));
+  const landKind=tags.landuse||tags.leisure||(tags.amenity==='parking'?'parking':(tags.natural==='water'?'water':tags.natural==='wood'?'forest':(tags.waterway==='riverbank'?'water':null)));
   if(landKind&&!tags.building){
-   const mappedKind=landKind==='orchard'?'orchard':landKind==='vineyard'?'vineyard':landKind==='allotments'?'allotments':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='forest'?'forest':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
-   for(const ring of localRings)addMappedArea(ring,mappedKind,Number(element.id)||0);
+   const mappedKind=landKind==='orchard'?'orchard':landKind==='vineyard'?'vineyard':landKind==='allotments'?'allotments':landKind==='parking'?'parking':landKind==='farmland'?'farmland':landKind==='meadow'?'meadow':landKind==='grass'?'grass':landKind==='residential'?'residential':landKind==='forest'?'forest':landKind==='industrial'?'industrial':landKind==='commercial'?'commercial':landKind==='park'?'park':landKind==='water'?'water':landKind==='recreation_ground'?'park':landKind;
+   for(const ring of localRings){
+    addMappedArea(ring,mappedKind,Number(element.id)||0);
+    if(mappedKind==='parking'){
+     // Stall markings are contained inside actual OSM parking polygons only.
+     const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+     const alongX=(maxX-minX)>=(maxZ-minZ),span=alongX?maxZ-minZ:maxX-minX;
+     const count=Math.floor(span/2.7);
+     if(count>=2&&Math.max(maxX-minX,maxZ-minZ)>8){
+      for(let stall=1;stall<count;stall++){
+       const t=stall/count;
+       const x=alongX?minX+(maxX-minX)*.12+(maxX-minX)*.76*t:minX+(maxX-minX)*.5;
+       const z=alongX?minZ+(maxZ-minZ)*.5:minZ+(maxZ-minZ)*.12+(maxZ-minZ)*.76*t;
+       const stripe=[];
+       if(alongX){for(let k=-4;k<=4;k++)if(pointInRing(x,z+k*.45,ring))stripe.push(new THREE.Vector3(x,-.105,z+k*.45))}
+       else{for(let k=-4;k<=4;k++)if(pointInRing(x+k*.45,z,ring))stripe.push(new THREE.Vector3(x+k*.45,-.105,z))}
+       if(stripe.length>1)scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(stripe),new THREE.LineBasicMaterial({color:0xe6e1d4,transparent:true,opacity:.62})));
+      }
+     }
+    }
+   }
    continue;
   }
   if(!tags.building)continue;
