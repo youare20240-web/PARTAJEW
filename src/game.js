@@ -164,6 +164,49 @@ const landmarks=[
 ];
 for(const l of landmarks){const marker=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,24),new THREE.MeshBasicMaterial({color:0xf0d18a}));marker.rotation.x=Math.PI/2;marker.position.set(l.x,.22,l.z);scene.add(marker);l.marker=marker}
 
+// More village life: benches, street trees, planters, bins and warm public lighting.
+const streetLights=[];
+function streetLamp(x,z){
+ const pole=cyl(.075,.11,4.2,mats.wood,x,2.1,z,10);
+ const arm=box(.85,.09,.09,mats.gold,x+.36,4.05,z);
+ const hood=cyl(.28,.2,.16,mats.gold,x+.72,3.98,z,12);
+ const bulb=new THREE.PointLight(0xffd49a,0,13,2);bulb.position.set(x+.72,3.82,z);scene.add(bulb);
+ streetLights.push(bulb);
+}
+for(const [x,z] of [[-13,-8],[13,-8],[-13,25],[13,25],[-48,-4],[48,-4],[-48,38],[48,38]])streetLamp(x,z);
+function bench(x,z,rot=0){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
+ box(2.4,.16,.55,mats.wood,0,.62,0,g);
+ box(2.4,.72,.16,mats.wood,0,1.05,-.2,g);
+ for(const sx of [-.9,.9]){box(.14,.62,.14,mats.darkGreen,sx,.31,0,g);box(.14,.62,.14,mats.darkGreen,sx,.31,-.2,g)}
+}
+bench(-8,24,.15);bench(8,24,-.15);bench(-31,5,Math.PI/2);bench(31,5,-Math.PI/2);
+function planter(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(1.7,.48,1.7,mats.terracotta,0,.24,0,g);
+ cyl(.55,.7,.1,mats.green,0,.51,0,12,g);
+ for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),mats.leaf2);leaf.position.set(Math.sin(i*1.25)*.35,.85+(i%2)*.12,Math.cos(i*1.25)*.35);leaf.scale.set(1,.7,1);g.add(leaf)}
+}
+for(const [x,z] of [[-30,-15],[30,-15],[-30,29],[30,29],[-12,4],[12,4]])planter(x,z);
+function bin(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ cyl(.34,.4,.85,mat(0x536d61),0,.43,0,12,g);
+ cyl(.38,.38,.12,mats.darkGreen,0,.91,0,12,g);
+ box(.2,.08,.08,mats.gold,0,.93,-.36,g);
+}
+bin(-17,29);bin(17,-13);bin(47,11);
+function roadsideTree(x,z,scale=1){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(scale);
+ cyl(.2,.27,2.4,mats.wood,0,1.2,0,9,g);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,12,10),mats.leaf);crown.position.y=2.65;crown.scale.set(1,.82,1);crown.castShadow=true;g.add(crown);
+ const crown2=new THREE.Mesh(new THREE.SphereGeometry(.95,10,8),mats.leaf2);crown2.position.set(.65,2.9,.1);g.add(crown2);
+}
+for(const z of [-75,-55,55,75]){roadsideTree(-18,z,.9);roadsideTree(18,z,.9)}
+for(const x of [-105,-85,85,105]){roadsideTree(x,12,1.1);roadsideTree(x,42,.95)}
+// Short white crossing stripes and subtle lane edge markings.
+for(let i=-3;i<=3;i++){box(.72,.025,4.5,mat(0xe4e0d1),i*1.5,.04,-10.7);box(.72,.025,4.5,mat(0xe4e0d1),i*1.5,.04,10.7)}
+for(let z=-80;z<80;z+=8){box(.13,.02,3.1,mat(0xe2dfcf),-1.1,.04,z);box(.13,.02,3.1,mat(0xe2dfcf),1.1,.04,z)}
+
 // Player character
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,5,10),mats.player);torso.position.y=1.1;torso.castShadow=true;player.add(torso);
@@ -209,7 +252,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPointer
 addEventListener('pointerup',()=>dragging=false);
 addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointer)*.004;lastPointer=e.clientX}});
 function setNight(){clockHour=clockHour<18?21:9;applyTime()}
-function applyTime(){const night=clockHour>=19||clockHour<6;scene.background.setHex(night?0x18283a:0x9bb7ad);scene.fog.color.setHex(night?0x263646:0x9bb7ad);sun.intensity=night?.28:2.7;hemi.intensity=night?.55:1.7;document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
+function applyTime(){const night=clockHour>=19||clockHour<6;scene.background.setHex(night?0x18283a:0x9bb7ad);scene.fog.color.setHex(night?0x263646:0x9bb7ad);sun.intensity=night?.28:2.7;hemi.intensity=night?.55:1.7;streetLights.forEach(light=>light.intensity=night?2.2:0);document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
 document.getElementById('timeBtn').onclick=setNight;
 document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel').classList.remove('hidden');
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
