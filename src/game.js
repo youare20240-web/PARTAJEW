@@ -142,7 +142,7 @@ function drawMap(){
  const W=canvas.width,H=canvas.height,{minX,maxX,minZ,maxZ}=MAP_EXTENT;
  const xy=(x,z)=>({x:(x-minX)/(maxX-minX)*W,y:(z-minZ)/(maxZ-minZ)*H});
  ctx.clearRect(0,0,W,H);if(orthophotoCanvas){ctx.drawImage(orthophotoCanvas,0,0,W,H)}else{ctx.fillStyle='#b8b995';ctx.fillRect(0,0,W,H)}
- const areaColors={orchard:'#81915b',forest:'#5d794e',farmland:'#b2a477',meadow:'#9eaa79',grass:'#879b68',residential:'#c6bca8',industrial:'#aaa99c',commercial:'#c0b49d',park:'#71905d',water:'#5a9aa5'};
+ const areaColors={orchard:'#81915b',forest:'#5d794e',farmland:'#b2a477',meadow:'#9eaa79',grass:'#879b68',residential:'#c6bca8',industrial:'#aaa99c',commercial:'#c0b49d',parking:'#707574',park:'#71905d',water:'#5a9aa5'};
  for(const area of mapModel.areas){
   if(!area.points?.length)continue;ctx.beginPath();
   area.points.forEach((p,i)=>{const q=xy(p.x,p.z);if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)});
@@ -317,6 +317,8 @@ async function loadRealBuildings(){
  function addBuildingFacade(points,height,tags={},seed=0){
   const type=String(tags.building||'').toLowerCase();
   if(['church','chapel','industrial','warehouse','barn','greenhouse','shed'].includes(type)||tags.amenity==='place_of_worship')return;
+  const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
+  if(Math.abs(center.x)>360||Math.abs(center.z)>330)return;
   const ring=points.slice();
   if(ring.length>3&&Math.hypot(ring[0].x-ring[ring.length-1].x,ring[0].z-ring[ring.length-1].z)<.25)ring.pop();
   if(ring.length<3||height<3)return;
@@ -552,7 +554,10 @@ async function loadRealBuildings(){
    const isPath=['footway','path','pedestrian'].includes(kind),surface=String(tags.surface||'').toLowerCase();
    const roadColor=isPath?0xb9b5a8:(surface.includes('gravel')||surface.includes('unpaved')?0x9b927e:(kind==='primary'||kind==='secondary'?0x4c5051:0x626464));
    const isPaved=surface.includes('paving')||surface.includes('sett')||surface.includes('cobble')||kind==='pedestrian'||(kind==='footway'&&!surface);
-   const roadMaterial=isPaved?clonePbrMaterial(pbr.pavers):(isPath?clonePbrMaterial(pbr.concrete):(surface.includes('gravel')||surface.includes('unpaved')?clonePbrMaterial(pbr.dirt):clonePbrMaterial(pbr.asphalt)));
+   const isGravel=surface.includes('gravel')||surface.includes('unpaved');
+   const isAsphalt=surface.includes('asphalt');
+   const isConcrete=surface.includes('concrete');
+   const roadMaterial=isPaved?clonePbrMaterial(pbr.pavers):(isGravel?clonePbrMaterial(pbr.dirt):(isConcrete||isPath&&!isAsphalt?clonePbrMaterial(pbr.concrete):clonePbrMaterial(pbr.asphalt)));
    roadMaterial.color.setHex(0xffffff);roadMaterial.side=THREE.DoubleSide;
    const road=new THREE.Mesh(roadGeo,roadMaterial);
    road.receiveShadow=true;scene.add(road);
