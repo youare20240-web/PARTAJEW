@@ -350,9 +350,23 @@ document.getElementById('mapBtn').onclick=()=>document.getElementById('mapPanel'
 document.getElementById('closeMap').onclick=()=>document.getElementById('mapPanel').classList.add('hidden');
 document.getElementById('helpBtn').onclick=()=>document.getElementById('helpPanel').classList.remove('hidden');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('helpPanel').classList.add('hidden');
-// Minimal intro: keep the black screen and centered logo for exactly four seconds,
-// then reveal the existing playable main scene automatically without audio or input.
+// Minimal intro: centered logo for four seconds, with a short spoken welcome.
 const introScreen=document.getElementById('intro');
+function playWelcomeVoice(){
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ window.speechSynthesis.cancel();
+ const welcome=new SpeechSynthesisUtterance('Bienvenido a Alquerías. Descubre la vida en la huerta.');
+ welcome.lang='es-ES';
+ welcome.rate=1.02;
+ welcome.pitch=1;
+ const voices=window.speechSynthesis.getVoices();
+ const spanishVoice=voices.find(v=>/^es(-|_)/i.test(v.lang)&&/Spain|España|Peninsular/i.test(v.name))||voices.find(v=>/^es(-|_)/i.test(v.lang));
+ if(spanishVoice)welcome.voice=spanishVoice;
+ window.speechSynthesis.speak(welcome);
+ // Stop the welcome narration after approximately three seconds.
+ window.setTimeout(()=>window.speechSynthesis.cancel(),3000);
+}
+window.setTimeout(playWelcomeVoice,250);
 window.setTimeout(()=>{started=true;introScreen.classList.add('out');},4000);
 
 // Animation loop
