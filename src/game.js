@@ -8,9 +8,9 @@ const root = document.getElementById('game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb7ad);
 scene.fog = new THREE.Fog(0x9bb7ad, 180, 1300);
-const camera = new THREE.PerspectiveCamera(56, innerWidth/innerHeight, .1, 1800);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, .1, 1800);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -938,7 +938,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const side=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
   if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-840,840),cz=THREE.MathUtils.clamp(nz,-640,640);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;saveGame();player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
   else{for(const limb of [armL,armR,legL,legR])limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,8,dt)}
-  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*8.2,5.0,player.position.z+Math.cos(yaw)*8.2);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.15,player.position.z);
+  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*5.8,7.2,player.position.z+Math.cos(yaw)*5.8);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.15,player.position.z);
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
@@ -946,6 +946,6 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
  renderer.render(scene,camera);
 }
-camera.position.set(-7,5.0,26.2);camera.lookAt(-7,1.15,18);applyTime();setStats();updateMission();requestAnimationFrame(animate);
+camera.position.set(-7,7.2,23.8);camera.lookAt(-7,1.15,18);applyTime();setStats();updateMission();requestAnimationFrame(animate);
 addEventListener('beforeunload',()=>saveGame(true));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});drawMap();
