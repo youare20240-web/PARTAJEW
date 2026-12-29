@@ -1,65 +1,29 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="ALQUERÍAS — una aventura 3D de mundo abierto inspirada en la vida de la huerta murciana.">
-  <title>ALQUERÍAS — VIDA EN LA HUERTA</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./src/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17251d">
+<meta name="description" content="ALQUERÍAS — VIDA EN LA HUERTA. Un mundo 3D para explorar.">
+<title>ALQUERÍAS — VIDA EN LA HUERTA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-  <div id="game"></div>
-  <div id="intro" class="intro" aria-hidden="true">
-    <div class="intro-logo">ALQUERÍAS</div>
-  </div>
-
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">A</span><div><strong>ALQUERÍAS</strong><small>VIDA EN LA HUERTA</small></div></div>
-    <div class="place"><i></i> ALQUERÍAS · MURCIA</div>
-    <div class="top-actions"><span id="timeLabel">08:00</span><button id="timeBtn" title="Cambiar hora">☼</button><button id="weatherBtn" title="Cambiar el tiempo">☂</button><button id="mapBtn" title="Mapa">MAPA</button><button id="helpBtn" title="Controles">?</button></div>
-  </header>
-
-  <section class="stats">
-    <div><small>REPUTACIÓN</small><b id="rep">1</b></div>
-    <div><small>DINERO</small><b><span id="money">120</span> €</b></div>
-    <div><small>DÍA</small><b id="day">LUNES</b></div>
-  </section>
-
-  <section class="mission">
-    <div class="mission-tag">EXPLORACIÓN</div>
-    <strong id="missionTitle">Explora Alquerías</strong>
-    <p id="missionText">Recorre las calles y edificios cartografiados.</p>
-    <div class="mission-progress"><span id="progressBar"></span></div>
-  </section>
-
-  <div id="prompt" class="prompt hidden">Pulsa E para interactuar</div>
-  <div id="toast" class="toast hidden"></div>
-  <div id="mapPanel" class="map-panel hidden">
-    <div class="panel-head"><strong>MAPA DE ALQUERÍAS</strong><button id="closeMap">×</button></div>
-    <div class="map-art"><canvas id="mapCanvas" width="768" height="550" aria-label="Mapa cartográfico de Alquerías"></canvas></div>
-    <small>Ortofoto aérea PNOA · IGN-CNIG · edificios del Catastro cuando están disponibles · calles y parcelas de OpenStreetMap. Punto rojo: tu posición.</small>
-  </div>
-  <div id="helpPanel" class="help-panel hidden">
-    <div class="panel-head"><strong>CONTROLES</strong><button id="closeHelp">×</button></div>
-    <p><b>W A S D</b> o flechas — caminar</p>
-    <p><b>Ratón</b> — girar la cámara</p>
-    <p><b>E</b> — hablar / interactuar</p>
-    <p><b>Arrastrar</b> — mirar alrededor en móvil</p>
-    <p>El mapa utiliza trazados de calles y huellas de edificios cartografiados. La cobertura y el detalle dependen de los datos disponibles para cada zona.</p>
-  </div>
-
-  <div class="touch-controls">
-    <div class="touch-pad">
-      <button data-key="forward">▲</button>
-      <div><button data-key="left">◀</button><button data-key="back">▼</button><button data-key="right">▶</button></div>
-    </div>
-    <button class="touch-action" id="touchInteract">E</button>
-  </div>
-  <div class="bottom-note">EXPLORA · CONOCE · VIVE ALQUERÍAS  |  ORTOFOTO PNOA © IGN-CNIG  ·  © OPENSTREETMAP CONTRIBUTORS</div>
-  <script type="module" src="./src/game.js"></script>
-</body>
-</html>
+<main id="game" aria-label="Mundo 3D de ALQUERÍAS"></main>
+<div class="vignette"></div>
+<header class="topbar">
+ <a class="brand" href="#" aria-label="ALQUERÍAS inicio"><span class="brand-mark">A</span><span><b>ALQUERÍAS</b><small>VIDA EN LA HUERTA</small></span></a>
+ <div class="location"><i></i> ALQUERÍAS · MURCIA</div>
+ <div class="top-actions"><span id="clock">09:00</span><button id="soundBtn" aria-label="Activar o desactivar sonido">♫</button><button id="mapBtn">MAPA</button><button id="helpBtn" aria-label="Ayuda">?</button></div>
+</header>
+<section class="mission glass"><small>EXPLORACIÓN</small><h1>Vuelve a la huerta</h1><p>Explora caminos, campos y rincones de Alquerías.</p><div class="mission-line"><span></span></div></section>
+<section class="stats"><div class="stat"><small>REPUTACIÓN</small><b>1</b></div><div class="stat"><small>DINERO</small><b>120 €</b></div><div class="stat"><small>DÍA</small><b>LUNES</b></div></section>
+<div class="bottom-hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> MOVER <span class="dot">·</span> ARRASTRA PARA MIRAR <span class="dot">·</span> RUEDA PARA ACERCAR</div>
+<div id="mapPanel" class="map-panel glass" hidden><div class="panel-head"><b>MAPA DE EXPLORACIÓN</b><button id="closeMap" aria-label="Cerrar mapa">×</button></div><p>El mapa detallado se incorporará en la siguiente fase.</p><div class="map-placeholder"><span>ALQUERÍAS</span><i></i></div></div>
+<div id="helpPanel" class="help-panel glass" hidden><b>CONTROLES</b><p><strong>W A S D</strong> · Moverse</p><p><strong>Ratón</strong> · Girar la cámara</p><p><strong>Rueda</strong> · Acercar y alejar</p><p><strong>Espacio</strong> · Saltar</p><button id="closeHelp">ENTENDIDO</button></div>
+<div id="loading" class="loading"><div class="loading-mark">A</div><b>ALQUERÍAS</b><span>Preparando la huerta…</span></div>
+<script type="module" src="./src/game.js"></script>
+</body></html>
