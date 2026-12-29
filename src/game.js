@@ -8,7 +8,7 @@ const root = document.getElementById('game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb7ad);
 scene.fog = new THREE.Fog(0x9bb7ad, 180, 1300);
-const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 1800);
+const camera = new THREE.PerspectiveCamera(56, innerWidth/innerHeight, .1, 1800);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 renderer.setSize(innerWidth, innerHeight);
@@ -134,7 +134,7 @@ const osmOrigin={lat:38.01458,lon:-1.03661};
 let hasSavedPlayerPosition=false;
 const mapModel={roads:[],buildings:[],areas:[],places:[]};
 const MAP_EXTENT={minX:-862.81,maxX:823.39,minZ:-599.77,maxZ:604.67};
-const PNOA_TILES={zoom:17,minCol:65155,maxCol:65161,minRow:50549,maxRow:50553};
+const PNOA_TILES={zoom:18,minCol:130310,maxCol:130322,minRow:101098,maxRow:101106};
 let orthophotoCanvas=null,orthophotoLoaded=false;
 function drawMap(){
  const canvas=document.getElementById('mapCanvas');if(!canvas)return;
@@ -785,13 +785,37 @@ loadPnoaOrthophoto();
 const landmarks=[];
 const streetLights=[];
 
-// Player character
+// Player character — more rounded proportions and visible clothing details.
 const player=new THREE.Group();scene.add(player);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,5,10),mats.player);torso.position.y=1.1;torso.castShadow=true;player.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),mats.skin);head.position.y=1.94;head.castShadow=true;player.add(head);
-const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI/2),mat(0x46382f));hair.position.y=2.06;player.add(hair);
-const armL=box(.17,.72,.18,mats.player,-.48,1.13,0,player),armR=box(.17,.72,.18,mats.player,.48,1.13,0,player);
-const legL=box(.21,.62,.23,mats.pants,-.19,.34,0,player),legR=box(.21,.62,.23,mats.pants,.19,.34,0,player);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.78,8,16),mats.player);
+torso.position.y=1.12;torso.castShadow=true;player.add(torso);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.115,.13,.2,16),mats.skin);
+neck.position.y=1.72;player.add(neck);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,24,18),mats.skin);
+head.scale.set(1,.98,.94);head.position.set(0,1.99,0);head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,24,14,0,Math.PI*2,0,Math.PI*.56),mat(0x38291f));
+hair.position.set(0,2.08,.015);player.add(hair);
+const eyeMat=mat(0x30251e),eyeWhite=mat(0xf1e9db);
+for(const x of [-.105,.105]){
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),eyeWhite);
+ eye.position.set(x,2.005,-.258);player.add(eye);
+ const pupil=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),eyeMat);
+ pupil.position.set(x,2.002,-.288);player.add(pupil);
+}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),mats.skin);
+nose.scale.set(.75,1,.75);nose.position.set(0,1.96,-.285);player.add(nose);
+const armGeometry=new THREE.CapsuleGeometry(.125,.52,6,12);
+const armL=new THREE.Mesh(armGeometry,mats.player),armR=new THREE.Mesh(armGeometry,mats.player);
+armL.position.set(-.46,1.12,0);armR.position.set(.46,1.12,0);
+armL.rotation.z=-.08;armR.rotation.z=.08;player.add(armL,armR);
+const handL=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),mats.skin);
+const handR=handL.clone();handL.position.set(-.46,.78,-.015);handR.position.set(.46,.78,-.015);player.add(handL,handR);
+const legGeometry=new THREE.CapsuleGeometry(.135,.43,6,12);
+const legL=new THREE.Mesh(legGeometry,mats.pants),legR=new THREE.Mesh(legGeometry,mats.pants);
+legL.position.set(-.19,.39,0);legR.position.set(.19,.39,0);player.add(legL,legR);
+const shoeMat=mat(0x272923,.9);
+const shoeL=box(.25,.14,.42,shoeMat,-.19,.1,-.075,player);
+const shoeR=box(.25,.14,.42,shoeMat,.19,.1,-.075,player);
 player.position.set(-7,0,18);
 
 // Small parked town car
@@ -906,7 +930,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
    if(!blocked(car.position.x,cz,.9))car.position.z=cz;else carSpeed*=-.2;
    if(Math.abs(carSpeed)>.2)saveGame();
    wheels.forEach(w=>{w.rotation.x+=carSpeed*dt*1.8});
-   const target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*7.5,4.6,car.position.z+Math.cos(car.rotation.y)*7.5);
+   const target=new THREE.Vector3(car.position.x+Math.sin(car.rotation.y)*8.2,5.3,car.position.z+Math.cos(car.rotation.y)*8.2);
    camera.position.lerp(target,.09);camera.lookAt(car.position.x,1.1,car.position.z);
    prompt.textContent='Pulsa E para bajar del coche';prompt.classList.remove('hidden');
   }else{
@@ -914,7 +938,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const side=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
   if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-840,840),cz=THREE.MathUtils.clamp(nz,-640,640);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;saveGame();player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
   else{for(const limb of [armL,armR,legL,legR])limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,8,dt)}
-  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*6.8,3.1,player.position.z+Math.cos(yaw)*6.8);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.2,player.position.z);
+  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*8.2,5.0,player.position.z+Math.cos(yaw)*8.2);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.15,player.position.z);
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
@@ -922,6 +946,6 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
  if(weather==='rain'){rain.position.set(player.position.x,0,player.position.z);const p=rainGeometry.attributes.position.array;for(let i=0;i<rainCount;i++){p[i*3+1]-=dt*24;if(p[i*3+1]<.15){p[i*3+1]=26+Math.random()*10;p[i*3]=(Math.random()-.5)*95;p[i*3+2]=(Math.random()-.5)*95}}rainGeometry.attributes.position.needsUpdate=true}
  renderer.render(scene,camera);
 }
-camera.position.set(-7,3.1,24.8);camera.lookAt(-7,1.2,18);applyTime();setStats();updateMission();requestAnimationFrame(animate);
+camera.position.set(-7,5.0,26.2);camera.lookAt(-7,1.15,18);applyTime();setStats();updateMission();requestAnimationFrame(animate);
 addEventListener('beforeunload',()=>saveGame(true));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});drawMap();
