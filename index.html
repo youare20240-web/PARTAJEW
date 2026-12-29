@@ -2,8 +2,19 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CARRERA URBANA</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151b;font-family:Arial,sans-serif;color:white}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:18px;left:20px;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #000}.pill{background:#101820d9;border:1px solid #ffffff30;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px)}#speed{position:absolute;right:20px;top:18px;font-size:24px;font-weight:bold}#speed small{font-size:11px;color:#aab8c5}#help{position:absolute;left:20px;bottom:18px;font-size:12px;color:#e5edf5;line-height:1.6}#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(24px,5vw,54px);font-weight:900;letter-spacing:5px;text-shadow:0 4px 20px #000;text-align:center}#start{pointer-events:auto;display:inline-block;margin-top:18px;padding:13px 25px;border:0;border-radius:8px;background:#ff4d25;color:white;font-weight:900;letter-spacing:2px;cursor:pointer}#cross{position:absolute;bottom:18px;right:20px;font-size:12px;color:#ccd4dc;text-align:right}
+#touch-controls{position:fixed;inset:auto 16px 72px auto;display:none;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:8px;pointer-events:auto;touch-action:none;z-index:5}
+#touch-controls button{border:1px solid #ffffff55;border-radius:14px;background:#101820d9;color:#fff;font-size:22px;font-weight:900;box-shadow:0 4px 16px #0008;backdrop-filter:blur(8px);touch-action:none;user-select:none;-webkit-user-select:none}
+#touch-controls button:active,#touch-controls button.pressed{background:#ff4d25;border-color:#fff}
+#touch-controls [data-key="w"]{grid-column:2;grid-row:1}
+#touch-controls [data-key="a"]{grid-column:1;grid-row:2}
+#touch-controls [data-key="s"]{grid-column:2;grid-row:2}
+#touch-controls [data-key="d"]{grid-column:3;grid-row:2}
+#touch-controls [data-key=" "]{position:fixed;right:212px;bottom:82px;width:62px;height:62px;font-size:12px}
+@media (pointer:coarse){#touch-controls{display:grid}#help{max-width:calc(100vw - 32px);font-size:10px}#cross{display:none}#speed{font-size:19px}.brand{font-size:11px;letter-spacing:1.5px}}
+@media (max-width:420px){#touch-controls{right:10px;bottom:68px;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px)}#touch-controls button{border-radius:12px}#touch-controls [data-key=" "]{right:174px;bottom:74px;width:54px;height:54px}}
+
 </style></head><body>
-<div id="hud"><div class="brand pill">CARRERA URBANA <span style="color:#ff633e">/ STREET RUN</span></div><div id="speed" class="pill">0 <small>KM/H</small></div><div id="help" class="pill">CONTROLES: W / ↑ acelerar · S / ↓ frenar<br>A / ← y D / → girar · ESPACIO freno de mano<br>Q / E subir y bajar cámara<br>Calles reales de Alquerías · mapa OSM</div><div id="cross">TRAMO URBANO · MODO LIBRE</div><div id="msg">DOMINA LAS CALLES<br><button id="start">EMPEZAR CARRERA</button></div></div>
+<div id="hud"><div class="brand pill">CARRERA URBANA <span style="color:#ff633e">/ STREET RUN</span></div><div id="speed" class="pill">0 <small>KM/H</small></div><div id="touch-controls" aria-label="Controles táctiles"><button type="button" data-key="w" aria-label="Acelerar">▲</button><button type="button" data-key="a" aria-label="Girar a la izquierda">◀</button><button type="button" data-key="s" aria-label="Frenar">▼</button><button type="button" data-key="d" aria-label="Girar a la derecha">▶</button><button type="button" data-key=" " aria-label="Freno de mano">FRENO</button></div><div id="help" class="pill">CONTROLES: W / ↑ acelerar · S / ↓ frenar<br>A / ← y D / → girar · ESPACIO freno de mano<br>Q / E subir y bajar cámara<br>Calles reales de Alquerías · mapa OSM</div><div id="cross">TRAMO URBANO · MODO LIBRE</div><div id="msg">DOMINA LAS CALLES<br><button id="start">EMPEZAR CARRERA</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc4e0);scene.fog=new THREE.Fog(0x9fc4e0,900,4200);
@@ -37,6 +48,15 @@ const rivals=[];for(let i=0;i<5;i++){let c=car([0x2879bd,0xe3c63c,0xeeeeee,0x333
 const parked=[];
 let speed=0,steer=0,started=false,keys={},cameraLook=new THREE.Vector3(),cameraHeight=6.4;const speedEl=document.querySelector('#speed'),msg=document.querySelector('#msg');
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('#touch-controls button').forEach(button=>{
+ const key=button.dataset.key;
+ const release=()=>{keys[key]=false;button.classList.remove('pressed')};
+ button.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;button.classList.add('pressed');button.setPointerCapture(e.pointerId)});
+ button.addEventListener('pointerup',release);
+ button.addEventListener('pointercancel',release);
+ button.addEventListener('lostpointercapture',release);
+ button.addEventListener('contextmenu',e=>e.preventDefault());
+});
 document.querySelector('#start').onclick=()=>{if(!mapReady){location.reload();return}started=true;msg.style.display='none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const clock=new THREE.Clock();let aiRoadTimer=0;
