@@ -324,20 +324,24 @@ async function loadRealBuildings(){
   {url:'https://overpass.private.coffee/api/interpreter',method:'GET'}
  ];
  let data=null;
- for(const endpoint of endpoints){
+ // Consultar los espejos en paralelo: el primer servidor válido gana.
+ const requests=endpoints.map(async endpoint=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const url=endpoint.method==='GET'?endpoint.url+'?data='+encodeURIComponent(q):endpoint.url;
    const options=endpoint.method==='POST'
     ?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:controller.signal}
     :{method:'GET',signal:controller.signal};
    const response=await fetch(url,options);
-   clearTimeout(timer);
-   if(!response.ok)continue;
+   if(!response.ok)throw new Error('HTTP '+response.status);
    const result=await response.json();
-   if(Array.isArray(result.elements)&&result.elements.length){data=result;break}
-  }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',endpoint.url,err)}
- }
+   if(!Array.isArray(result.elements)||!result.elements.length)throw new Error('Respuesta cartográfica vacía');
+   return result;
+  }finally{clearTimeout(timer)}
+ });
+ try{data=await Promise.any(requests)}
+ catch(err){console.warn('Todos los servidores OSM fallaron; se probará Catastro.',err)}
  if(!data){
   const fallbackFootprints=await catastroPromise;
   if(fallbackFootprints.length){
@@ -359,6 +363,7 @@ async function loadRealBuildings(){
  }
  const catastroFootprints=await catastroPromise;
  const useCatastro=catastroFootprints.length>0;
+ console.info('Cartografía cargada:',{osmElements:data.elements.length,osmBuildings:data.elements.filter(el=>el.tags?.building&&Array.isArray(el.geometry)).length,catastroBuildings:catastroFootprints.length,buildingSource:useCatastro?'Catastro + OSM':'OSM'});
  const osmRoadIndex=data.elements.filter(el=>el.tags?.highway&&Array.isArray(el.geometry)).map(el=>el.geometry.map(p=>({x:(p.lon-osmOrigin.lon)*111320*Math.cos(osmOrigin.lat*Math.PI/180),z:-(p.lat-osmOrigin.lat)*111320})));
  const osmPoiIndex=data.elements.filter(el=>{
   const amenity=String(el.tags?.amenity||'');
