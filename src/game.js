@@ -13,7 +13,40 @@ const mapOrigin={lat:38.01458,lon:-1.03661};
 function project(lat,lon){return {x:(lon-mapOrigin.lon)*111320*Math.cos(mapOrigin.lat*Math.PI/180),z:-(lat-mapOrigin.lat)*111320}}
 function roadWidth(tags={}){const type=tags.highway;return type==='motorway'?12:type==='trunk'||type==='primary'?9:type==='secondary'?7:type==='tertiary'?6:type==='residential'?5:type==='service'?3.5:2.5}
 function addRoad(points,width){if(points.length<2)return;const vertices=[],indices=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1,nx=-dz/len*width/2,nz=dx/len*width/2;vertices.push(points[i].x+nx,.015,points[i].z+nz,points[i].x-nx,.015,points[i].z-nz);if(i<points.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,roadmat);mesh.receiveShadow=true;scene.add(mesh)}
-function addBuilding(points,tags={}){if(points.length<4)return;const pts=points.map(p=>project(p.lat,p.lon));const shape=new THREE.Shape();shape.moveTo(pts[0].x,-pts[0].z);for(let i=1;i<pts.length;i++)shape.lineTo(pts[i].x,-pts[i].z);shape.closePath();const raw=parseFloat(tags.height);const levels=parseFloat(tags['building:levels']);const height=Number.isFinite(raw)?THREE.MathUtils.clamp(raw,2.5,35):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,30):5;const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geo.rotateX(-Math.PI/2);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,buildingMat);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);if(height>5){const roof=new THREE.Mesh(new THREE.BoxGeometry(1,.12,1),roofMat);roof.scale.set(1,1,1);roof.position.set(pts.reduce((s,p)=>s+p.x,0)/pts.length,height+.04,pts.reduce((s,p)=>s+p.z,0)/pts.length);roof.visible=false;}}
+function addBuilding(points,tags={}){
+ if(points.length<4)return;
+ const pts=points.map(p=>project(p.lat,p.lon));
+ const shape=new THREE.Shape();shape.moveTo(pts[0].x,-pts[0].z);
+ for(let i=1;i<pts.length;i++)shape.lineTo(pts[i].x,-pts[i].z);
+ shape.closePath();
+ const raw=parseFloat(tags.height),levels=parseFloat(tags['building:levels']);
+ const height=Number.isFinite(raw)?THREE.MathUtils.clamp(raw,2.5,35):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,30):5;
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
+ geo.rotateX(-Math.PI/2);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,buildingMat);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+ // Cubierta plana siguiendo la huella real del edificio.
+ const roofGeo=new THREE.ShapeGeometry(shape);roofGeo.rotateX(-Math.PI/2);
+ const roofMesh=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:0x9b8067,roughness:.92,side:THREE.DoubleSide}));
+ roofMesh.position.y=height+.025;roofMesh.receiveShadow=true;scene.add(roofMesh);
+ // Ventanas discretas colocadas sobre los lados de la huella, no casas prefabricadas.
+ if(height>=4){
+  const floors=Math.max(1,Math.min(8,Math.floor(height/3)));
+  for(let i=0;i<pts.length;i++){
+   const p=pts[i],q=pts[(i+1)%pts.length],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);
+   if(len<5)continue;
+   const count=Math.max(1,Math.min(5,Math.floor(len/5)));
+   const nx=-dz/len,nz=dx/len,angle=Math.atan2(nx,nz);
+   for(let floor=0;floor<floors;floor++)for(let w=0;w<count;w++){
+    const t=(w+1)/(count+1),x=p.x+dx*t+nx*.035,z=p.z+dz*t+nz*.035,y=1.35+floor*2.7;
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.15),new THREE.MeshStandardMaterial({color:0x526d70,roughness:.28,metalness:.12,side:THREE.DoubleSide}));
+    pane.position.set(x,y,z);pane.rotation.y=angle;scene.add(pane);
+    const frame=new THREE.Mesh(new THREE.PlaneGeometry(1.18,1.28),new THREE.MeshStandardMaterial({color:0xe0d4bd,roughness:.9,side:THREE.DoubleSide}));
+    frame.position.set(x-nx*.012,y,z-nz*.012);frame.rotation.y=angle;frame.scale.set(1,1,1);frame.position.y=y;frame.position.x=x-nx*.018;frame.position.z=z-nz*.018;frame.renderOrder=1;scene.add(frame);
+    pane.renderOrder=2;
+   }
+  }
+ }
+}
 async function loadRealMap(){const bbox='38.0098,-1.0448,38.0194,-1.0284';const query='[out:json][timeout:25];(way["building"]('+bbox+');way["highway"]('+bbox+'););out body geom;';const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let data=null;for(const endpoint of endpoints){try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),18000);const response=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:controller.signal});clearTimeout(timer);if(!response.ok)continue;data=await response.json();if(data.elements?.length)break}catch(error){console.warn('Fuente cartográfica no disponible:',error)}}if(!data?.elements?.length){mapStatus.textContent='MAPA REAL NO DISPONIBLE · SE MUESTRA TERRENO NEUTRO';return}let roads=0,buildings=0;for(const el of data.elements){if(el.type!=='way'||!el.geometry)continue;const pts=el.geometry.map(p=>project(p.lat,p.lon));if(el.tags?.highway){addRoad(pts,roadWidth(el.tags));roads++}else if(el.tags?.building){addBuilding(el.geometry,el.tags);buildings++}}mapStatus.textContent=roads+' CALLES Y '+buildings+' EDIFICIOS REALES · OPENSTREETMAP';if(buildings+roads===0)mapStatus.textContent='SIN DATOS CARTOGRÁFICOS EN ESTA ZONA'}loadRealMap();
 const player=new THREE.Group();scene.add(player);const shirt=material(0x286b63),pants=material(0x303b36),skin=material(0xc58b62);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,5,9),shirt);torso.position.y=1.55;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);head.position.y=2.55;player.add(head);const legs=[];for(const x of [-.23,.23]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.55,4,8),pants);l.position.set(x,.55,0);l.castShadow=true;player.add(l);legs.push(l)}
 const arms=[];for(const x of [-.57,.57]){const a=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,8),shirt);a.position.set(x,1.58,0);a.rotation.z=x<0?-.12:.12;a.castShadow=true;player.add(a);arms.push(a)}
