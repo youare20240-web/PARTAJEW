@@ -5,6 +5,10 @@ scene.add(new THREE.HemisphereLight(0xeaf0dc,0x6a654c,2));const sun=new THREE.Di
 const material=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 // Cielo ambiental para dar profundidad al horizonte.
 const sky=new THREE.Mesh(new THREE.SphereGeometry(850,32,20),new THREE.MeshBasicMaterial({color:0xbacbb4,side:THREE.BackSide}));scene.add(sky);const grass=material(0x788e55),roadmat=material(0x555b58,.94),buildingMat=material(0xd0c3a9,.88),roofMat=material(0x98664d,.9);
+// Materiales usados por las cubiertas y ventanas de los edificios cartografiados.
+const roofSurface=new THREE.MeshStandardMaterial({color:0x98664d,roughness:.92,side:THREE.DoubleSide});
+const windowGlass=new THREE.MeshStandardMaterial({color:0x78918c,roughness:.28,metalness:.12,side:THREE.DoubleSide});
+const windowTrim=new THREE.MeshStandardMaterial({color:0xe1d6bf,roughness:.8,side:THREE.DoubleSide});
 function plane(w,d,x,z,m){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,-.06,z);o.receiveShadow=true;scene.add(o);return o}
 plane(1000,1000,0,0,grass);
 // Geometría real de OpenStreetMap: no se inventan casas ni calles si el servicio falla.
@@ -152,7 +156,11 @@ async function loadRealMap(){
   return;
  }
  let roads=0,buildings=0,trees=0,lamps=0;
- for(const el of data.elements){
+ const ordered=[...data.elements].sort((a,b)=>{
+  const priority=el=>el.type==='way'&&el.tags?.highway?0:el.type==='way'&&el.tags?.building?1:2;
+  return priority(a)-priority(b);
+ });
+ for(const el of ordered){
   if(el.type==='node'&&Number.isFinite(el.lat)&&Number.isFinite(el.lon)){
    if(el.tags?.natural==='tree'){if(addMappedTree(el.lat,el.lon))trees++}
    else if(el.tags?.highway==='street_lamp'){addMappedLamp(el.lat,el.lon);lamps++}
