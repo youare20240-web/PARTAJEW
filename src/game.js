@@ -13,6 +13,7 @@ const mapOrigin={lat:38.01458,lon:-1.03661};
 function project(lat,lon){return {x:(lon-mapOrigin.lon)*111320*Math.cos(mapOrigin.lat*Math.PI/180),z:-(lat-mapOrigin.lat)*111320}}
 function roadWidth(tags={}){const type=tags.highway;return type==='motorway'?12:type==='trunk'||type==='primary'?9:type==='secondary'?7:type==='tertiary'?6:type==='residential'?5:type==='service'?3.5:2.5}
 function addRoad(points,width){if(points.length<2)return;const vertices=[],indices=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1,nx=-dz/len*width/2,nz=dx/len*width/2;vertices.push(points[i].x+nx,.015,points[i].z+nz,points[i].x-nx,.015,points[i].z-nz);if(i<points.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,roadmat);mesh.receiveShadow=true;scene.add(mesh)}
+const windowGlass=new THREE.MeshStandardMaterial({color:0x526d70,roughness:.28,metalness:.12,side:THREE.DoubleSide});const windowTrim=new THREE.MeshStandardMaterial({color:0xe0d4bd,roughness:.9,side:THREE.DoubleSide});const roofSurface=new THREE.MeshStandardMaterial({color:0x9b8067,roughness:.92,side:THREE.DoubleSide});
 function addBuilding(points,tags={}){
  if(points.length<4)return;
  const pts=points.map(p=>project(p.lat,p.lon));
@@ -26,7 +27,7 @@ function addBuilding(points,tags={}){
  const mesh=new THREE.Mesh(geo,buildingMat);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  // Cubierta plana siguiendo la huella real del edificio.
  const roofGeo=new THREE.ShapeGeometry(shape);roofGeo.rotateX(-Math.PI/2);
- const roofMesh=new THREE.Mesh(roofGeo,new THREE.MeshStandardMaterial({color:0x9b8067,roughness:.92,side:THREE.DoubleSide}));
+ const roofMesh=new THREE.Mesh(roofGeo,roofSurface);
  roofMesh.position.y=height+.025;roofMesh.receiveShadow=true;scene.add(roofMesh);
  // Ventanas discretas colocadas sobre los lados de la huella, no casas prefabricadas.
  if(height>=4){
@@ -38,9 +39,9 @@ function addBuilding(points,tags={}){
    const nx=-dz/len,nz=dx/len,angle=Math.atan2(nx,nz);
    for(let floor=0;floor<floors;floor++)for(let w=0;w<count;w++){
     const t=(w+1)/(count+1),x=p.x+dx*t+nx*.035,z=p.z+dz*t+nz*.035,y=1.35+floor*2.7;
-    const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.15),new THREE.MeshStandardMaterial({color:0x526d70,roughness:.28,metalness:.12,side:THREE.DoubleSide}));
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.15),windowGlass);
     pane.position.set(x,y,z);pane.rotation.y=angle;scene.add(pane);
-    const frame=new THREE.Mesh(new THREE.PlaneGeometry(1.18,1.28),new THREE.MeshStandardMaterial({color:0xe0d4bd,roughness:.9,side:THREE.DoubleSide}));
+    const frame=new THREE.Mesh(new THREE.PlaneGeometry(1.18,1.28),windowTrim);
     frame.position.set(x-nx*.012,y,z-nz*.012);frame.rotation.y=angle;frame.scale.set(1,1,1);frame.position.y=y;frame.position.x=x-nx*.018;frame.position.z=z-nz*.018;frame.renderOrder=1;scene.add(frame);
     pane.renderOrder=2;
    }
