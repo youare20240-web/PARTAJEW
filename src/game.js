@@ -278,7 +278,7 @@ async function loadRealBuildings(){
  let data=null;
  for(const endpoint of endpoints){
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),55000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
    const url=endpoint.method==='GET'?endpoint.url+'?data='+encodeURIComponent(q):endpoint.url;
    const options=endpoint.method==='POST'
     ?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:controller.signal}
