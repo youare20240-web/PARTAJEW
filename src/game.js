@@ -56,6 +56,21 @@ function addRoad(points,width){
   }
  }
 }
+function addMappedTree(lat,lon){
+ const p=project(lat,lon),g=new THREE.Group();g.position.set(p.x,0,p.z);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,2.1,7),new THREE.MeshStandardMaterial({color:0x735039,roughness:1}));
+ trunk.position.y=1.05;trunk.castShadow=true;g.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,9,7),new THREE.MeshStandardMaterial({color:0x47713e,roughness:1}));
+ crown.position.y=2.55;crown.scale.set(1,.9,1);crown.castShadow=true;g.add(crown);scene.add(g);
+}
+function addMappedLamp(lat,lon){
+ const p=project(lat,lon),g=new THREE.Group();g.position.set(p.x,0,p.z);
+ const metal=new THREE.MeshStandardMaterial({color:0x343b37,metalness:.65,roughness:.4});
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,4.2,8),metal);pole.position.y=2.1;pole.castShadow=true;g.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.07),metal);arm.position.set(.35,4.05,0);g.add(arm);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshStandardMaterial({color:0xffe6ae,emissive:0xffd18a,emissiveIntensity:.8}));
+ bulb.position.set(.7,3.98,0);g.add(bulb);scene.add(g);
+}
 function addBuilding(points,tags={}){
  if(points.length<4)return;
  const pts=points.map(p=>project(p.lat,p.lon));
@@ -90,7 +105,7 @@ function addBuilding(points,tags={}){
   }
  }
 }
-async function loadRealMap(){const bbox='38.0098,-1.0448,38.0194,-1.0284';const query='[out:json][timeout:25];(way["building"]('+bbox+');way["highway"]('+bbox+'););out body geom;';const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let data=null;for(const endpoint of endpoints){try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),18000);const response=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:controller.signal});clearTimeout(timer);if(!response.ok)continue;data=await response.json();if(data.elements?.length)break}catch(error){console.warn('Fuente cartográfica no disponible:',error)}}if(!data?.elements?.length){mapStatus.textContent='MAPA REAL NO DISPONIBLE · SE MUESTRA TERRENO NEUTRO';return}let roads=0,buildings=0;for(const el of data.elements){if(el.type!=='way'||!el.geometry)continue;const pts=el.geometry.map(p=>project(p.lat,p.lon));if(el.tags?.highway){addRoad(pts,roadWidth(el.tags));roads++}else if(el.tags?.building){addBuilding(el.geometry,el.tags);buildings++}}mapStatus.textContent=roads+' CALLES Y '+buildings+' EDIFICIOS REALES · © OPENSTREETMAP';if(buildings+roads===0)mapStatus.textContent='SIN DATOS CARTOGRÁFICOS EN ESTA ZONA'}loadRealMap();
+async function loadRealMap(){const bbox='38.0098,-1.0448,38.0194,-1.0284';const query='[out:json][timeout:25];(way["building"]('+bbox+');way["highway"]('+bbox+');node["natural"="tree"]('+bbox+');node["highway"="street_lamp"]('+bbox+'););out body geom;';const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let data=null;for(const endpoint of endpoints){try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),18000);const response=await fetch(endpoint+'?data='+encodeURIComponent(query),{signal:controller.signal});clearTimeout(timer);if(!response.ok)continue;data=await response.json();if(data.elements?.length)break}catch(error){console.warn('Fuente cartográfica no disponible:',error)}}if(!data?.elements?.length){mapStatus.textContent='MAPA REAL NO DISPONIBLE · SE MUESTRA TERRENO NEUTRO';return}let roads=0,buildings=0,trees=0,lamps=0;for(const el of data.elements){if(el.type==='node'&&Number.isFinite(el.lat)&&Number.isFinite(el.lon)){if(el.tags?.natural==='tree'){addMappedTree(el.lat,el.lon);trees++}else if(el.tags?.highway==='street_lamp'){addMappedLamp(el.lat,el.lon);lamps++}continue}if(el.type!=='way'||!el.geometry)continue;const pts=el.geometry.map(p=>project(p.lat,p.lon));if(el.tags?.highway){addRoad(pts,roadWidth(el.tags));roads++}else if(el.tags?.building){addBuilding(el.geometry,el.tags);buildings++}}mapStatus.textContent=roads+' CALLES · '+buildings+' EDIFICIOS · '+trees+' ÁRBOLES · '+lamps+' FAROLAS · © OPENSTREETMAP';}loadRealMap();
 const player=new THREE.Group();scene.add(player);const shirt=material(0x286b63),pants=material(0x303b36),skin=material(0xc58b62);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,5,9),shirt);torso.position.y=1.55;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);head.position.y=2.55;player.add(head);const legs=[];for(const x of [-.23,.23]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.55,4,8),pants);l.position.set(x,.55,0);l.castShadow=true;player.add(l);legs.push(l)}
 const arms=[];for(const x of [-.57,.57]){const a=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,8),shirt);a.position.set(x,1.58,0);a.rotation.z=x<0?-.12:.12;a.castShadow=true;player.add(a);arms.push(a)}
 for(const x of [-.23,.23]){const sh=new THREE.Mesh(new THREE.BoxGeometry(.27,.16,.42),material(0x282b27));sh.position.set(x,.12,.08);sh.castShadow=true;player.add(sh)}player.position.set(0,0,20);
