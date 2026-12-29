@@ -360,7 +360,7 @@ async function loadRealBuildings(){
   facade.position.set(mx+nx*.09,0,mz+nz*.09);
   facade.rotation.y=Math.atan2(-dz,dx)+(nx===-dz&&nz===dx?0:Math.PI);
   scene.add(facade);
-  const frame=mat(0xe4ddce,.88),glass=mat(0x536d78,.28),metal=mat(0x303b3b,.7),dark=mat(0x273033,.7),stone=mat(0xc8bca7,.92);
+  const frame=pbr.plaster,glass=mat(0x536d78,.28),metal=mat(0x303b3b,.7),dark=mat(0x273033,.7),stone=pbr.concrete;
   const levelTag=parseInt(tags['building:levels']||tags['building:levels:aboveground']||'',10);
   const floors=THREE.MathUtils.clamp(Number.isFinite(levelTag)?levelTag:Math.round(height/2.9),1,5);
   const shop=!!(tags.shop||tags.office||tags.amenity==='bank'||tags.building==='retail'||tags.building==='commercial');
