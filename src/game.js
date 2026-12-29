@@ -224,8 +224,12 @@ async function loadPnoaOrthophoto(){
  orthophotoLoaded=true;
  const texture=new THREE.CanvasTexture(canvas);
  texture.colorSpace=THREE.SRGBColorSpace;
- texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const material=new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:1});
+ texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ texture.generateMipmaps=true;
+ texture.minFilter=THREE.LinearMipmapLinearFilter;
+ texture.magFilter=THREE.LinearFilter;
+ // Mantener los colores originales de la ortofoto, sin oscurecerlos con la iluminación 3D.
+ const material=new THREE.MeshBasicMaterial({map:texture});
  const groundImage=new THREE.Mesh(new THREE.PlaneGeometry(MAP_EXTENT.maxX-MAP_EXTENT.minX, MAP_EXTENT.maxZ-MAP_EXTENT.minZ),material);
  groundImage.rotation.x=-Math.PI/2;
  groundImage.position.set((MAP_EXTENT.minX+MAP_EXTENT.maxX)/2,-.16,(MAP_EXTENT.minZ+MAP_EXTENT.maxZ)/2);
@@ -266,7 +270,7 @@ async function loadPnoaDetailPatch(){
  texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
  texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
  const patch=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshBasicMaterial({map:texture}));
- patch.rotation.x=-Math.PI/2;patch.position.set(0,-.115,0);patch.renderOrder=1;scene.add(patch);
+ patch.rotation.x=-Math.PI/2;patch.position.set(0,-.115,0);patch.renderOrder=1;patch.frustumCulled=false;scene.add(patch);
  console.info('PNOA zoom 19 de detalle cargado:',loaded,'teselas.');
 }
 
