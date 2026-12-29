@@ -269,17 +269,26 @@ async function loadRealBuildings(){
  const catastroPromise=fetchCatastroFootprints().catch(err=>{console.warn('Catastro no disponible en este navegador; se usará OSM:',err);return []});
  const south=38.0098,west=-1.0448,north=38.0194,east=-1.0284;
  const q='[out:json][timeout:45];(way["building"]('+south+','+west+','+north+','+east+');relation["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');way["landuse"]('+south+','+west+','+north+','+east+');relation["landuse"]('+south+','+west+','+north+','+east+');way["leisure"]('+south+','+west+','+north+','+east+');relation["leisure"]('+south+','+west+','+north+','+east+');way["natural"="water"]('+south+','+west+','+north+','+east+');relation["natural"="water"]('+south+','+west+','+north+','+east+');way["amenity"]('+south+','+west+','+north+','+east+');relation["amenity"]('+south+','+west+','+north+','+east+');way["shop"]('+south+','+west+','+north+','+east+');relation["shop"]('+south+','+west+','+north+','+east+');way["natural"="wood"]('+south+','+west+','+north+','+east+');relation["natural"="wood"]('+south+','+west+','+north+','+east+');way["waterway"]('+south+','+west+','+north+','+east+');node["natural"="tree"]('+south+','+west+','+north+','+east+');node["amenity"]('+south+','+west+','+north+','+east+');node["shop"]('+south+','+west+','+north+','+east+');node["public_transport"]('+south+','+west+','+north+','+east+');node["highway"="bus_stop"]('+south+','+west+','+north+','+east+');node["highway"="street_lamp"]('+south+','+west+','+north+','+east+');node["highway"="crossing"]('+south+','+west+','+north+','+east+');node["amenity"="bench"]('+south+','+west+','+north+','+east+'););out geom;';
- const endpoints=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter'];
+ const endpoints=[
+  {url:'https://overpass-api.de/api/interpreter',method:'POST'},
+  {url:'https://lz4.overpass-api.de/api/interpreter',method:'POST'},
+  {url:'https://overpass.kumi.systems/api/interpreter',method:'GET'},
+  {url:'https://overpass.private.coffee/api/interpreter',method:'GET'}
+ ];
  let data=null;
  for(const endpoint of endpoints){
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
-   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:controller.signal});
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),55000);
+   const url=endpoint.method==='GET'?endpoint.url+'?data='+encodeURIComponent(q):endpoint.url;
+   const options=endpoint.method==='POST'
+    ?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:controller.signal}
+    :{method:'GET',signal:controller.signal};
+   const response=await fetch(url,options);
    clearTimeout(timer);
    if(!response.ok)continue;
    const result=await response.json();
-   if(Array.isArray(result.elements)){data=result;break}
-  }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',err)}
+   if(Array.isArray(result.elements)&&result.elements.length){data=result;break}
+  }catch(err){console.warn('Fuente cartográfica temporalmente no disponible:',endpoint.url,err)}
  }
  if(!data){
   const fallbackFootprints=await catastroPromise;
