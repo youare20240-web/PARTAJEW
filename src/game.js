@@ -26,12 +26,15 @@ function stripAlong(points,offset,width,y,mat){
  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;scene.add(mesh);
 }
 const shoulderMat=new THREE.MeshStandardMaterial({color:0xb5aa91,roughness:1});
+const sidewalkMat=new THREE.MeshStandardMaterial({color:0xc2bba9,roughness:1});
+const curbMat=new THREE.MeshStandardMaterial({color:0xe1d9c7,roughness:.9});
 const edgeLineMat=new THREE.MeshStandardMaterial({color:0xe6dfc9,roughness:.8});
 const centreLineMat=new THREE.MeshStandardMaterial({color:0xe8d8a4,roughness:.8});
 function addRoad(points,width){
  if(points.length<2)return;
  stripAlong(points,0,width+.75,.0,shoulderMat);
  stripAlong(points,0,width,.035,roadmat);
+ if(width>=4.5&&width<=9){stripAlong(points,width/2+.55,.78,.045,sidewalkMat);stripAlong(points,-width/2-.55,.78,.045,sidewalkMat);stripAlong(points,width/2+.13,.18,.09,curbMat);stripAlong(points,-width/2-.13,.18,.09,curbMat)}
  stripAlong(points,width/2-.22,.12,.052,edgeLineMat);
  stripAlong(points,-width/2+.22,.12,.052,edgeLineMat);
  if(width>=5.5){
