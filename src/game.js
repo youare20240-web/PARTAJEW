@@ -12,8 +12,47 @@ const mapStatus=document.createElement('div');mapStatus.id='map-status';mapStatu
 const mapOrigin={lat:38.01458,lon:-1.03661};
 function project(lat,lon){return {x:(lon-mapOrigin.lon)*111320*Math.cos(mapOrigin.lat*Math.PI/180),z:-(lat-mapOrigin.lat)*111320}}
 function roadWidth(tags={}){const type=tags.highway;return type==='motorway'?12:type==='trunk'||type==='primary'?9:type==='secondary'?7:type==='tertiary'?6:type==='residential'?5:type==='service'?3.5:2.5}
-function addRoad(points,width){if(points.length<2)return;const vertices=[],indices=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1,nx=-dz/len*width/2,nz=dx/len*width/2;vertices.push(points[i].x+nx,.015,points[i].z+nz,points[i].x-nx,.015,points[i].z-nz);if(i<points.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,roadmat);mesh.receiveShadow=true;scene.add(mesh)}
-const windowGlass=new THREE.MeshStandardMaterial({color:0x526d70,roughness:.28,metalness:.12,side:THREE.DoubleSide});const windowTrim=new THREE.MeshStandardMaterial({color:0xe0d4bd,roughness:.9,side:THREE.DoubleSide});const roofSurface=new THREE.MeshStandardMaterial({color:0x9b8067,roughness:.92,side:THREE.DoubleSide});
+function stripAlong(points,offset,width,y,mat){
+ if(points.length<2)return;
+ const vertices=[],indices=[];
+ for(let i=0;i<points.length;i++){
+  const p=points[i],prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
+  const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len;
+  const cx=p.x+nx*offset,cz=p.z+nz*offset;
+  vertices.push(cx+nx*width/2,y,cz+nz*width/2,cx-nx*width/2,y,cz-nz*width/2);
+  if(i<points.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;scene.add(mesh);
+}
+const shoulderMat=new THREE.MeshStandardMaterial({color:0xb5aa91,roughness:1});
+const edgeLineMat=new THREE.MeshStandardMaterial({color:0xe6dfc9,roughness:.8});
+const centreLineMat=new THREE.MeshStandardMaterial({color:0xe8d8a4,roughness:.8});
+function addRoad(points,width){
+ if(points.length<2)return;
+ stripAlong(points,0,width+.75,.0,shoulderMat);
+ stripAlong(points,0,width,.035,roadmat);
+ stripAlong(points,width/2-.22,.12,.052,edgeLineMat);
+ stripAlong(points,-width/2+.22,.12,.052,edgeLineMat);
+ if(width>=5.5){
+  const dashes=[];
+  for(let i=0;i<points.length-1;i++){
+   const p=points[i],q=points[i+1],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);
+   if(len<5)continue;
+   const pieces=Math.max(1,Math.floor(len/9));
+   for(let j=0;j<pieces;j+=2){
+    const t0=j/pieces,t1=Math.min(1,(j+1)/pieces);
+    dashes.push({x:p.x+dx*t0,z:p.z+dz*t0},{x:p.x+dx*t1,z:p.z+dz*t1});
+   }
+  }
+  for(let i=0;i<dashes.length;i+=2){
+   const p=dashes[i],q=dashes[i+1];if(!q)continue;
+   const dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz)||1,nx=-dz/len*.055,nz=dx/len*.055;
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([p.x+nx,.058,p.z+nz,p.x-nx,.058,p.z-nz,q.x+nx,.058,q.z+nz,q.x-nx,.058,q.z-nz],3));geo.setIndex([0,1,2,1,3,2]);geo.computeVertexNormals();
+   const mark=new THREE.Mesh(geo,centreLineMat);scene.add(mark);
+  }
+ }
+}
 function addBuilding(points,tags={}){
  if(points.length<4)return;
  const pts=points.map(p=>project(p.lat,p.lon));
