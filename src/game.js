@@ -201,7 +201,7 @@ async function loadPnoaOrthophoto(){
   tasks.push(new Promise(resolve=>{
    const image=new Image();image.crossOrigin='anonymous';
    image.onload=()=>{ctx.drawImage(image,(col-minCol)*256,(row-minRow)*256,256,256);resolve(true)};
-   image.onerror=()=>resolve(false);
+   image.onerror=()=>{const mirror=new Image();mirror.crossOrigin='anonymous';mirror.onload=()=>{ctx.drawImage(mirror,(col-minCol)*256,(row-minRow)*256,256,256);resolve(true)};mirror.onerror=()=>resolve(false);mirror.src='https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/'+zoom+'/'+col+'/'+((2**zoom-1)-row)+'.jpeg'};
    image.src='https://www.ign.es/wmts/pnoa-ma?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX='+zoom+'&TILEROW='+row+'&TILECOL='+col;
   }));
  }
@@ -234,6 +234,42 @@ async function loadPnoaOrthophoto(){
  drawMap();
  console.info('Ortofoto aérea PNOA cargada desde el servicio WMTS del IGN:',loaded,'teselas.');
 }
+
+async function loadPnoaDetailPatch(){
+ const zoom=19,n=2**zoom,latRad=osmOrigin.lat*Math.PI/180;
+ const tileX=(osmOrigin.lon+180)/360*n;
+ const tileY=(1-Math.asinh(Math.tan(latRad))/Math.PI)/2*n;
+ const centerCol=Math.floor(tileX),centerRow=Math.floor(tileY);
+ const minCol=centerCol-3,maxCol=centerCol+3,minRow=centerRow-3,maxRow=centerRow+3;
+ const size=7*256,tileCanvas=document.createElement('canvas');tileCanvas.width=size;tileCanvas.height=size;
+ const ctx=tileCanvas.getContext('2d');if(!ctx)return;
+ const tasks=[];
+ for(let row=minRow;row<=maxRow;row++)for(let col=minCol;col<=maxCol;col++){
+  tasks.push(new Promise(resolve=>{
+   const draw=image=>{ctx.drawImage(image,(col-minCol)*256,(row-minRow)*256,256,256);resolve(true)};
+   const primary=new Image();primary.crossOrigin='anonymous';primary.onload=()=>draw(primary);
+   primary.onerror=()=>{const mirror=new Image();mirror.crossOrigin='anonymous';mirror.onload=()=>draw(mirror);mirror.onerror=()=>resolve(false);mirror.src='https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/'+zoom+'/'+col+'/'+((2**zoom-1)-row)+'.jpeg'};
+   primary.src='https://www.ign.es/wmts/pnoa-ma?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX='+zoom+'&TILEROW='+row+'&TILECOL='+col;
+  }));
+ }
+ const results=await Promise.all(tasks),loaded=results.filter(Boolean).length;
+ if(loaded<Math.ceil(tasks.length*.8)){console.warn('Teselas PNOA de detalle no disponibles:',loaded,'de',tasks.length);return}
+ const metersPerPixel=156543.03392804097*Math.cos(latRad)/n;
+ const localMin=-250,localMax=250;
+ const sourceX=(tileX-minCol)*256+localMin/metersPerPixel;
+ const sourceY=(tileY-minRow)*256+localMin/metersPerPixel;
+ const sourceSize=(localMax-localMin)/metersPerPixel;
+ const canvas=document.createElement('canvas');canvas.width=Math.round(sourceSize);canvas.height=Math.round(sourceSize);
+ const crop=canvas.getContext('2d');if(!crop)return;
+ crop.drawImage(tileCanvas,sourceX,sourceY,sourceSize,sourceSize,0,0,canvas.width,canvas.height);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+ const patch=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshBasicMaterial({map:texture}));
+ patch.rotation.x=-Math.PI/2;patch.position.set(0,-.115,0);patch.renderOrder=1;scene.add(patch);
+ console.info('PNOA zoom 19 de detalle cargado:',loaded,'teselas.');
+}
+
 const catastroOrigin={e:672354.488,n:4209251.801};
 async function fetchCatastroFootprints(){
  const bbox='671646,4208706,673064,4209802';
@@ -801,7 +837,7 @@ async function loadRealBuildings(){
  drawMap();
 }
 loadRealBuildings();
-loadPnoaOrthophoto();
+loadPnoaOrthophoto().then(()=>loadPnoaDetailPatch()).catch(err=>console.warn('PNOA de detalle no disponible:',err));
 
 const landmarks=[];
 const streetLights=[];
