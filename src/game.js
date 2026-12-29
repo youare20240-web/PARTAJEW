@@ -174,6 +174,12 @@ async function loadRealMap(){
  mapStatus.textContent=roads+' CALLES · '+buildings+' EDIFICIOS · '+trees+' ÁRBOLES · '+lamps+' FAROLAS · © OPENSTREETMAP';
 }
 
+// Iniciar la descarga de geometrías reales al arrancar el mundo.
+loadRealMap().catch(error=>{
+ console.error('Error inesperado cargando el mapa:',error);
+ mapStatus.textContent='ERROR AL CARGAR EL MAPA REAL · RECARGA LA PÁGINA';
+});
+
 const player=new THREE.Group();scene.add(player);const shirt=material(0x286b63),pants=material(0x303b36),skin=material(0xc58b62);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,5,9),shirt);torso.position.y=1.55;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);head.position.y=2.55;player.add(head);const legs=[];for(const x of [-.23,.23]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.55,4,8),pants);l.position.set(x,.55,0);l.castShadow=true;player.add(l);legs.push(l)}
 const arms=[];for(const x of [-.57,.57]){const a=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,8),shirt);a.position.set(x,1.58,0);a.rotation.z=x<0?-.12:.12;a.castShadow=true;player.add(a);arms.push(a)}
 for(const x of [-.23,.23]){const sh=new THREE.Mesh(new THREE.BoxGeometry(.27,.16,.42),material(0x282b27));sh.position.set(x,.12,.08);sh.castShadow=true;player.add(sh)}player.position.set(0,0,20);
