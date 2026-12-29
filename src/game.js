@@ -920,7 +920,7 @@ document.getElementById('weatherBtn').addEventListener('click',setWeather);
 
 // Game state, missions and interactions
 const keys={};const touch={forward:false,back:false,left:false,right:false};
-let yaw=0,dragging=false,lastPointer=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
+let yaw=0,cameraPitch=0,dragging=false,lastPointerX=0,lastPointerY=0,started=false,clockHour=8,money=120,reputation=1,missionStep=0;
 let driving=false,carSpeed=0,carSteer=0;
 let lastSaveAt=0;
 function saveGame(force=false){if(!force&&Date.now()-lastSaveAt<1000)return;lastSaveAt=Date.now();try{localStorage.setItem('alquerias-save-v1',JSON.stringify({money,reputation,missionStep,clockHour,player:{x:player.position.x,z:player.position.z},car:{x:car.position.x,z:car.position.z,rotation:car.rotation.y}}));}catch(e){}}
@@ -943,9 +943,10 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCa
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.getElementById('touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();if(started)interact()});
 document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>touch[k]=false))});
-renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPointer=e.clientX});
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastPointerX=e.clientX;lastPointerY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
 addEventListener('pointerup',()=>dragging=false);
-addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointer)*.004;lastPointer=e.clientX}});
+addEventListener('pointercancel',()=>dragging=false);
+addEventListener('pointermove',e=>{if(dragging){yaw-=(e.clientX-lastPointerX)*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch-(e.clientY-lastPointerY)*.045,-4.2,7.5);lastPointerX=e.clientX;lastPointerY=e.clientY}});
 function setNight(){clockHour=clockHour<18?21:9;applyTime()}
 function applyTime(){saveGame();const night=clockHour>=19||clockHour<6,rainy=weather==='rain';scene.background.setHex(rainy?(night?0x111d2a:0x71818a):(night?0x18283a:0x9bb7ad));scene.fog.color.setHex(rainy?(night?0x1b2b38:0x788993):(night?0x263646:0x9bb7ad));scene.fog.near=rainy?35:75;scene.fog.far=rainy?900:1300;sun.intensity=night?(rainy?.12:.28):(rainy?1.15:2.7);hemi.intensity=night?.55:(rainy?1.05:1.7);streetLights.forEach(light=>light.intensity=night||rainy?2.2:0);mats.asphalt.roughness=rainy?.34:.96;document.getElementById('timeLabel').textContent=String(clockHour).padStart(2,'0')+':00';document.getElementById('day').textContent=night?'NOCHE':'LUNES'}
 document.getElementById('timeBtn').onclick=setNight;
@@ -1000,7 +1001,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-
   const side=(keys.d||keys.arrowright||touch.right?1:0)-(keys.a||keys.arrowleft||touch.left?1:0);
   if(forward||side){const speed=dt*7;const nx=player.position.x+Math.sin(yaw)*forward*speed+Math.cos(yaw)*side*speed;const nz=player.position.z-Math.cos(yaw)*forward*speed+Math.sin(yaw)*side*speed;const cx=THREE.MathUtils.clamp(nx,-840,840),cz=THREE.MathUtils.clamp(nz,-640,640);if(!blocked(cx,player.position.z))player.position.x=cx;if(!blocked(player.position.x,cz))player.position.z=cz;saveGame();player.rotation.y=yaw+Math.atan2(side,forward)*.35;armL.rotation.x=Math.sin(now*.012)*.4;armR.rotation.x=-Math.sin(now*.012)*.4;legL.rotation.x=Math.sin(now*.012)*.55;legR.rotation.x=-Math.sin(now*.012)*.55}
   else{for(const limb of [armL,armR,legL,legR])limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,8,dt)}
-  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*6.2,7.1,player.position.z+Math.cos(yaw)*6.2);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.15,player.position.z);
+  const camTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*6.2,7.1+cameraPitch,player.position.z+Math.cos(yaw)*6.2);camera.position.lerp(camTarget,.085);camera.lookAt(player.position.x,1.15+cameraPitch*.75,player.position.z);
   const l=nearestLandmark();if(l){prompt.textContent='Pulsa E para descubrir: '+l.name;prompt.classList.remove('hidden')}else if(!driving)prompt.classList.add('hidden');
   }
  }
