@@ -30,20 +30,20 @@ const rearLampMat=new THREE.MeshStandardMaterial({color:0xff2929,emissive:0x9b08
 for(const x of [-.68,.68]){const l=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.08),rearLampMat);l.position.set(x,.84,-2.13);g.add(l)}
 g.userData.wheels=wheels;return g}
 const player=car(0xe64b2e);const spawn=mapReady?nearestRoadPoint(new THREE.Vector3(0,0,0)):null;if(spawn){player.position.set(spawn.x,0,spawn.z);player.rotation.y=spawn.angle}else player.position.set(0,0,35);scene.add(player);
-const rivals=[];for(let i=0;i<5;i++){let c=car([0x2879bd,0xe3c63c,0xeeeeee,0x333b47,0x26845a][i]);const offset=spawn?spawn.width*.24:4;c.position.set((spawn?.x||0)+[-offset,offset,-offset,offset,0][i],0,(spawn?.z||0)-24-i*23);c.rotation.y=spawn?.angle||0;scene.add(c);rivals.push(c)}
+const rivals=[];for(let i=0;i<5;i++){let c=car([0x2879bd,0xe3c63c,0xeeeeee,0x333b47,0x26845a][i]);const heading=spawn?.angle||0,offset=spawn?spawn.width*.2:2.5,back=24+i*20;c.position.set((spawn?.x||0)-Math.sin(heading)*back+Math.cos(heading)*offset,0,(spawn?.z||0)+Math.cos(heading)*back+Math.sin(heading)*offset);c.rotation.y=heading;c.userData.heading=heading;c.userData.cruise=13+i*1.5;scene.add(c);rivals.push(c)}
 const parked=[];
 let speed=0,steer=0,started=false,keys={},cameraLook=new THREE.Vector3();const speedEl=document.querySelector('#speed'),msg=document.querySelector('#msg');
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelector('#start').onclick=()=>{started=true;msg.style.display='none'};
+document.querySelector('#start').onclick=()=>{if(!mapReady){location.reload();return}started=true;msg.style.display='none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-const clock=new THREE.Clock();
+const clock=new THREE.Clock();let aiRoadTimer=0;
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
 if(started){let accel=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown;speed+=(accel?27:0)*dt;speed-=(brake?42:0)*dt;speed*=Math.pow(.985,dt*60);if(keys[' '])speed*=Math.pow(.92,dt*60);speed=THREE.MathUtils.clamp(speed,-8,58);
 let turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);steer=THREE.MathUtils.damp(steer,turn,.12,dt);player.rotation.y+=steer*dt*(.7+Math.abs(speed)*.025);const oldX=player.position.x,oldZ=player.position.z;player.position.x+=Math.sin(player.rotation.y)*speed*dt;player.position.z-=Math.cos(player.rotation.y)*speed*dt;
 if(mapReady){const nearest=nearestRoadPoint(player.position);if(!nearest||nearest.distance>Math.max(1,nearest.width*.5-0.65)){player.position.x=oldX;player.position.z=oldZ;speed*=.22}}
 
 player.userData.wheels.forEach(w=>{w.rotation.x-=speed*dt*1.7});
-rivals.forEach((r,i)=>{r.position.z-=dt*(12+i*1.1);if(r.position.z<player.position.z-95)r.position.z=player.position.z+100+i*16;r.position.x+=(Math.sin(clock.elapsedTime*.45+i)*.15)});
+aiRoadTimer+=dt;rivals.forEach((r,i)=>{const v=r.userData.cruise;r.position.x+=Math.sin(r.userData.heading)*v*dt;r.position.z-=Math.cos(r.userData.heading)*v*dt;if(mapReady&&aiRoadTimer>.28){const near=nearestRoadPoint(r.position);if(near&&near.distance<near.width*.75){r.position.x=near.x;r.position.z=near.z;let h=near.angle;const diff=Math.atan2(Math.sin(h-r.userData.heading),Math.cos(h-r.userData.heading));if(Math.abs(diff)>Math.PI/2)h+=Math.PI;const d=Math.atan2(Math.sin(h-r.userData.heading),Math.cos(h-r.userData.heading));r.userData.heading+=THREE.MathUtils.clamp(d,-.45,.45);r.rotation.y=r.userData.heading}}});if(aiRoadTimer>.28)aiRoadTimer=0;
 speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+' <small>KM/H</small>';
 }
 const speedRatio=Math.min(Math.abs(speed)/58,1);
