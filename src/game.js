@@ -664,8 +664,8 @@ async function loadRealBuildings(){
   if(useCatastro&&!isParish)continue;
   const shape=new THREE.Shape();pts.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();
   const rawHeight=parseFloat(tags.height),levels=parseFloat(tags['building:levels']);
-  const fallbackHeight=buildingType==='house'||buildingType==='detached'||buildingType==='semidetached_house'?3.4:buildingType==='church'?9:buildingType==='apartments'||buildingType==='commercial'||buildingType==='retail'?6.2:4.2;
-  const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,2.5,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3,3,21):fallbackHeight;
+  const fallbackHeight=buildingType==='house'||buildingType==='detached'||buildingType==='semidetached_house'?5.2:buildingType==='church'?10:buildingType==='apartments'||buildingType==='commercial'||buildingType==='retail'?7.2:5.0;
+  const height=Number.isFinite(rawHeight)?THREE.MathUtils.clamp(rawHeight,3.2,24):Number.isFinite(levels)?THREE.MathUtils.clamp(levels*3.2,3.8,21):fallbackHeight;
   const hash=String(element.id).split('').reduce((a,c)=>a+c.charCodeAt(0),0);
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});geometry.rotateX(-Math.PI/2);worldUVs(geometry,2.4);
   const wallMaterial=clonePbrMaterial(pbr.plaster);wallMaterial.color.setHex(0xe5decf);
@@ -750,7 +750,7 @@ async function loadRealBuildings(){
   mapModel.buildings.push({points:pts,color:roofColor});
   const roofMaterial=clonePbrMaterial(pbr.roof);roofMaterial.color.setHex(taggedRoof&&/^[0-9a-f]{6}$/i.test(taggedRoof)?roofColor:0xffffff);
   const roof=new THREE.Mesh(roofGeo,roofMaterial);
-  roof.position.y=height;roof.receiveShadow=true;scene.add(roof);
+  roof.position.y=height+.08;roof.castShadow=true;roof.receiveShadow=true;scene.add(roof);
   if(buildingWidth<45&&buildingDepth<45)addSolid(cxBuilding,czBuilding,Math.max(1,buildingWidth),Math.max(1,buildingDepth));
   buildingCount++;
  }
