@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151b;font-family:Arial,sans-serif;color:white}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:18px;left:20px;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #000}.pill{background:#101820d9;border:1px solid #ffffff30;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px)}#speed{position:absolute;right:20px;top:18px;font-size:24px;font-weight:bold}#speed small{font-size:11px;color:#aab8c5}#help{position:absolute;left:20px;bottom:18px;font-size:12px;color:#e5edf5;line-height:1.6}#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(24px,5vw,54px);font-weight:900;letter-spacing:5px;text-shadow:0 4px 20px #000;text-align:center}#start{pointer-events:auto;display:inline-block;margin-top:18px;padding:13px 25px;border:0;border-radius:8px;background:#ff4d25;color:white;font-weight:900;letter-spacing:2px;cursor:pointer}#cross{position:absolute;bottom:18px;right:20px;font-size:12px;color:#ccd4dc;text-align:right}
 </style></head><body>
-<div id="hud"><div class="brand pill">CARRERA URBANA <span style="color:#ff633e">/ STREET RUN</span></div><div id="speed" class="pill">0 <small>KM/H</small></div><div id="help" class="pill">CONTROLES: W / ↑ acelerar · S / ↓ frenar<br>A / ← y D / → girar · ESPACIO freno de mano<br>Calles reales de Alquerías · mapa OSM</div><div id="cross">TRAMO URBANO · MODO LIBRE</div><div id="msg">DOMINA LAS CALLES<br><button id="start">EMPEZAR CARRERA</button></div></div>
+<div id="hud"><div class="brand pill">CARRERA URBANA <span style="color:#ff633e">/ STREET RUN</span></div><div id="speed" class="pill">0 <small>KM/H</small></div><div id="help" class="pill">CONTROLES: W / ↑ acelerar · S / ↓ frenar<br>A / ← y D / → girar · ESPACIO freno de mano<br>Q / E subir y bajar cámara<br>Calles reales de Alquerías · mapa OSM</div><div id="cross">TRAMO URBANO · MODO LIBRE</div><div id="msg">DOMINA LAS CALLES<br><button id="start">EMPEZAR CARRERA</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc4e0);scene.fog=new THREE.Fog(0x9fc4e0,900,4200);
@@ -35,7 +35,7 @@ g.userData.wheels=wheels;return g}
 const player=car(0xe64b2e);const spawn=mapReady?nearestRoadPoint(new THREE.Vector3(0,0,0)):null;if(spawn){player.position.set(spawn.x,0,spawn.z);player.rotation.y=spawn.angle}else player.position.set(0,0,35);scene.add(player);
 const rivals=[];for(let i=0;i<5;i++){let c=car([0x2879bd,0xe3c63c,0xeeeeee,0x333b47,0x26845a][i]);const heading=spawn?.angle||0,offset=spawn?spawn.width*.2:2.5,back=24+i*20;c.position.set((spawn?.x||0)-Math.sin(heading)*back+Math.cos(heading)*offset,0,(spawn?.z||0)+Math.cos(heading)*back+Math.sin(heading)*offset);c.rotation.y=heading;c.userData.heading=heading;c.userData.cruise=13+i*1.5;scene.add(c);rivals.push(c)}
 const parked=[];
-let speed=0,steer=0,started=false,keys={},cameraLook=new THREE.Vector3();const speedEl=document.querySelector('#speed'),msg=document.querySelector('#msg');
+let speed=0,steer=0,started=false,keys={},cameraLook=new THREE.Vector3(),cameraHeight=6.4;const speedEl=document.querySelector('#speed'),msg=document.querySelector('#msg');
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelector('#start').onclick=()=>{if(!mapReady){location.reload();return}started=true;msg.style.display='none'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
@@ -47,11 +47,11 @@ if(mapReady){const nearest=nearestRoadPoint(player.position);if(!nearest||neares
 
 player.userData.wheels.forEach(w=>{w.rotation.x-=speed*dt*1.7});
 aiRoadTimer+=dt;rivals.forEach((r,i)=>{const v=r.userData.cruise;r.position.x+=Math.sin(r.userData.heading)*v*dt;r.position.z-=Math.cos(r.userData.heading)*v*dt;if(mapReady&&aiRoadTimer>.28){const near=nearestRoadPoint(r.position);if(near&&near.distance<near.width*.75){r.position.x=near.x;r.position.z=near.z;let h=near.angle;const diff=Math.atan2(Math.sin(h-r.userData.heading),Math.cos(h-r.userData.heading));if(Math.abs(diff)>Math.PI/2)h+=Math.PI;const d=Math.atan2(Math.sin(h-r.userData.heading),Math.cos(h-r.userData.heading));r.userData.heading+=THREE.MathUtils.clamp(d,-.45,.45);r.rotation.y=r.userData.heading}}});if(aiRoadTimer>.28)aiRoadTimer=0;
-speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+' <small>KM/H</small>';
+speedEl.innerHTML=Math.round(Math.abs(speed)*3.6)+' <small>KM/H</small>';if(keys.q)cameraHeight=Math.min(16,cameraHeight+dt*7);if(keys.e)cameraHeight=Math.max(4.5,cameraHeight-dt*7);
 }
 const speedRatio=Math.min(Math.abs(speed)/58,1);
 const target=new THREE.Vector3(player.position.x*.72,1.35,player.position.z-1.8);
-const camPos=new THREE.Vector3(player.position.x*.82,6.4+speedRatio*1.2,player.position.z+10.5+speedRatio*1.7);
+const camPos=new THREE.Vector3(player.position.x*.82,cameraHeight+speedRatio*1.2,player.position.z+10.5+speedRatio*1.7);
 camera.position.lerp(camPos,1-Math.pow(.001,dt));
 cameraLook.lerp(target,1-Math.pow(.0005,dt));camera.lookAt(cameraLook);
 camera.fov=THREE.MathUtils.damp(camera.fov,65+speedRatio*7,3,dt);camera.far=5000;camera.updateProjectionMatrix();
