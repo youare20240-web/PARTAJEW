@@ -134,7 +134,7 @@ const osmOrigin={lat:38.01458,lon:-1.03661};
 let hasSavedPlayerPosition=false;
 const mapModel={roads:[],buildings:[],areas:[],places:[]};
 const MAP_EXTENT={minX:-862.81,maxX:823.39,minZ:-599.77,maxZ:604.67};
-const PNOA_TILES={zoom:18,minCol:130310,maxCol:130322,minRow:101098,maxRow:101106};
+const PNOA_TILES={zoom:18,minCol:130309,maxCol:130324,minRow:101097,maxRow:101108};
 let orthophotoCanvas=null,orthophotoLoaded=false;
 function drawMap(){
  const canvas=document.getElementById('mapCanvas');if(!canvas)return;
@@ -192,10 +192,10 @@ function drawMap(){
 }
 async function loadPnoaOrthophoto(){
  const {zoom,minCol,maxCol,minRow,maxRow}=PNOA_TILES;
- const width=(maxCol-minCol+1)*256,height=(maxRow-minRow+1)*256;
- const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
- const ctx=canvas.getContext('2d');if(!ctx)return;
- ctx.fillStyle='#8c9b65';ctx.fillRect(0,0,width,height);
+ const tileWidth=(maxCol-minCol+1)*256,tileHeight=(maxRow-minRow+1)*256;
+ const tileCanvas=document.createElement('canvas');tileCanvas.width=tileWidth;tileCanvas.height=tileHeight;
+ const ctx=tileCanvas.getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#8c9b65';ctx.fillRect(0,0,tileWidth,tileHeight);
  const tasks=[];
  for(let row=minRow;row<=maxRow;row++)for(let col=minCol;col<=maxCol;col++){
   tasks.push(new Promise(resolve=>{
@@ -208,6 +208,18 @@ async function loadPnoaOrthophoto(){
  const results=await Promise.all(tasks);
  const loaded=results.filter(Boolean).length;
  if(loaded<Math.ceil(tasks.length*.8)){console.warn('Ortofoto PNOA no disponible; se conserva el terreno cartográfico.');return}
+ // Recortar el mosaico por coordenadas Web Mercator para alinearlo con MAP_EXTENT.
+ const n=2**zoom,latRad=osmOrigin.lat*Math.PI/180;
+ const tileX=(osmOrigin.lon+180)/360*n;
+ const tileY=(1-Math.asinh(Math.tan(latRad))/Math.PI)/2*n;
+ const metersPerPixel=156543.03392804097*Math.cos(latRad)/n;
+ const sourceX=(tileX-minCol)*256+MAP_EXTENT.minX/metersPerPixel;
+ const sourceY=(tileY-minRow)*256+MAP_EXTENT.minZ/metersPerPixel;
+ const sourceW=(MAP_EXTENT.maxX-MAP_EXTENT.minX)/metersPerPixel;
+ const sourceH=(MAP_EXTENT.maxZ-MAP_EXTENT.minZ)/metersPerPixel;
+ const canvas=document.createElement('canvas');canvas.width=Math.round(sourceW);canvas.height=Math.round(sourceH);
+ const crop=canvas.getContext('2d');if(!crop)return;
+ crop.drawImage(tileCanvas,sourceX,sourceY,sourceW,sourceH,0,0,canvas.width,canvas.height);
  orthophotoCanvas=canvas;
  orthophotoLoaded=true;
  const texture=new THREE.CanvasTexture(canvas);
